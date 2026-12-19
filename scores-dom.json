@@ -1,0 +1,28 @@
+{
+  "target": "rfc8259-dom-tape-x86",
+  "unit": "cg_cycles_per_kb",
+  "aggregation": "equal_weight_4file_mean",
+  "direction": "minimize",
+  "min_step_delta": 250,
+  "hard_bound": 0,
+  "incumbent": 22664,
+  "history": [
+    22664
+  ],
+  "stretch_targets": {
+    "step_2pct": 22210,
+    "leap_6pct": 21304,
+    "architectural_15pct": 19264
+  },
+  "boss_markers": {
+    "serde_json_value": 40609,
+    "serde_json_flat_tape": 19885,
+    "simdjson_dom_all4": 7789,
+    "simdjson_dom_struct3": 4951
+  },
+  "point_multipliers": {
+    "step_2pct": 1.0,
+    "leap_6pct": 2.0,
+    "architectural_15pct": 4.0
+  }
+}

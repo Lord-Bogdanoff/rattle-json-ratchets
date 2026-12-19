@@ -1,0 +1,8 @@
+[package]
+name = "rattle-json"
+version = "0.1.0"
+edition = "2021"
+description = "Safe zero-copy Rust DOM wrapper around the AnTT/Rattle-verified RFC 8259 DOM Tape JSON parser"
+
+[dev-dependencies]
+serde_json = "1"

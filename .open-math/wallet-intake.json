@@ -1,15 +1,15 @@
 {
   "chainId": 61999,
-  "contract": "0x20834f97BE9EAE829eEf4c8A838bA9F1DC8627aA",
+  "contract": "0x2F91Def4b4415a2D6c46580385E7278d7127CE02",
   "deployer": "0xCf2497c49C2eb7702515757ED0B7aff97aCdcF51",
-  "deploymentTx": "0x60aae69ff71f1b556bf89624db5aa11221b02448fe801e12e57447ec73cc6580",
+  "deploymentTx": "0x34d5231471e9177b1372ef1e98e0a884d0fbf2ad8529fc1e0473a6aecce8183d",
   "codeHash": "8a843bb389bb19dfe9eab000a132934428b01ea2eeeeb9ea4e9d0c96bb347370",
   "config": {
     "version": "wallet-intake-v1",
     "problem": "rattle-json-ratchets",
     "repository": "MuncleUscles/rattle-json-ratchets",
     "ledger": "0x2D956e2DDa1bd525E76bB66223e597CB91221c60",
-    "policy": "16536c98f988164e4e391f36fa08bbd364a2e76b01155ab9e809b90304b7e29a"
+    "policy": "3dd19d31530cfed5c15eaf2ebf2afba0774413571a296dd5b8da45515214b5dd"
   },
-  "clientCommit": "d2cbf9c3fc120a088feb0df3a5f70704331a8fd3"
+  "clientCommit": "4d8916ad5c9fe1380514749e3148013db2aa4522"
 }
