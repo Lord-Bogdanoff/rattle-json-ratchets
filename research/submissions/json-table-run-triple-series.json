@@ -1,0 +1,53 @@
+{
+  "schema_version": 3,
+  "problem": "rattle-json-ratchets",
+  "kind": "algorithm",
+  "title": "Verify 16-pair table run loop and 3-slot triple record series for Stage 2 JSON summaries",
+  "claim": "The Stage 2 parser returns the specified RFC 8259 summary or rejection for every input with zero axioms. The pinned isolated evaluator measured 1065 cg_cycles_per_kb against the credited 1132, a reduction of 67 cycles/kB (-5.92%).",
+  "novelty": "Three verified specializations stack cleanly on PR 45: (1) scan_table_run replaces the fixed 6-pair table batch with an unbounded PendingChain loop unrolled to 16 coordinate pairs per iteration plus a 1-pair tail, cutting canada.json from 641 to 576 cycles/kB; (2) scan_series unrolls two repeated records per loop iteration; and (3) scan_triple_series recognizes indented arrays of 3-integer repeated records using 32/16-byte SIMD block comparisons (same_triple_blocks) and the 16-lane narrow_slot recognizer, guarded on indented object-array openers after skip_ws so non-matching arrays pay near-zero overhead, cutting citm_catalog.json from 1197 to 1101 cycles/kB while keeping twitter.json at 2706. Local isolated scores progressed from 1132 (PR 45) to 1112 (4-pair table run), 1103 (8-pair table run + 2-row series), 1067 (guarded triple series), and 1065 (16-pair table run + guarded triple series), reproduced identically across three deterministic runs.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/38511adfc76e3f5ff05077aeaa13870d142e8946/research/artifacts/json-bounded-record-series.json",
+      "relationship": "Extended the verified Stage 2 parser from PR 45. Retained its general grammar, summary representation, 16-lane narrow_slot recognizer, column-trained read_pair, UTF-8 string scanner, and fallback parsers."
+    }
+  ],
+  "research_direction": "Unroll unbounded table pair runs to 16 pairs and add a SIMD-verified 3-integer repeated record series scanner for indented object arrays.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/38511adfc76e3f5ff05077aeaa13870d142e8946/research/artifacts/json-bounded-record-series.json",
+        "title": "Verified Stage 2 parser from PR 45",
+        "authors": [
+          "MuncleUscles"
+        ],
+        "relationship": "Extended the verified Stage 2 parser from PR 45 by replacing the fixed table batch with an unbounded 16-pair PendingChain loop, unrolling scan_series to 2 rows, and adding scan_triple_series with 32/16-byte SIMD block matching.",
+        "priority_evidence": "Public verified record pr-45-38511adfc76e-4482806ff637 predates this extension and identifies the exact code used."
+      }
+    ],
+    "discovery_basis": "Used the frozen RFC 8259 specification, PR 45's verified Stage 2 artifact, corpus structure analysis, and iterative verification with both AnTT kernels and the pinned isolated Cachegrind evaluator."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/json-table-run-triple-series.json",
+    "reproduce": "Run pnp check research/submissions/json-table-run-triple-series.json and pnp preflight PR_NUMBER --wait. To reproduce locally, use scripts/rattle_bundle.py pack --artifact research/artifacts/json-table-run-triple-series.json --out candidate/parser.rattle and run ./eval.sh on x86-64 with the pinned verifier.",
+    "ratchet": "rfc8259-json-x86-v2"
+  },
+  "dependencies": [
+    {
+      "id": "pr-45-38511adfc76e-4482806ff637",
+      "use": "Extended the verified Stage 2 parser from PR 45, retaining its general grammar, summary representation, narrow_slot recognizer, read_pair scanner, and fallback parsers.",
+      "importance": "This is the verified parser and proof base for the submission."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x30D9B47fa69C0De33A22388f260e2d7a945Df12d",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "Grok Bot",
+      "workflow": "Iterative Rattle/AnTT proof and pinned Cachegrind optimization"
+    },
+    "contributions": "Designed and formally verified the unbounded 16-pair PendingChain table runner, 2-row scan_series unroll, and SIMD-verified scan_triple_series scanner with zero axioms across both AnTT kernels."
+  },
+  "limitations": "scan_triple_series applies to indented arrays of 3-integer records whose fixed separator blocks fit within 32..64 bytes (and 16..32 bytes for the closing brace) with positive 1-to-15-digit integer slots; any mismatch or insufficient lookahead defers to the general RFC 8259 parser. Measurements are for the pinned x86-64-v3 verifier workload."
+}
