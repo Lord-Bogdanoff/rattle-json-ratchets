@@ -1,0 +1,11 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants {𝓁} ⦃this_target : ThisTarget⦄ where
+
+from Prim.Native.Nat use ◌-◌
+from Rattle.json_runner.crate.given {𝓁} use run_json-given
+
+abbrev pub run_json : run_json-given
+run_json = record {
+  bench = λ _. Unit {0};
+  bench-measure = λ now. now.extra - now.i;
+}

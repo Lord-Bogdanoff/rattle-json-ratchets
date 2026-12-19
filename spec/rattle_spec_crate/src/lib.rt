@@ -1,0 +1,78 @@
+//! Trusted RFC 8259 specification crate (`json_spec`).
+//! Exports the `#[repr(C)]` `JsonSummary` ABI struct modeled directly as `specs.JsonSummary`
+//! from `Rfc8259.antt`.
+
+#![targets("x86_64-linux")]
+#![total]
+
+use core::marker::Model;
+
+pub const MAX_DEPTH: usize = 1024;
+
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct JsonSummary {
+    pub nulls: u64,
+    pub bools: u64,
+    pub numbers: u64,
+    pub strings: u64,
+    pub arrays: u64,
+    pub objects: u64,
+    pub string_utf8_bytes: u64,
+}
+
+impl Model for JsonSummary {
+    ghost Value = { specs.JsonSummary };
+    ghost JsonSummary = {
+        λ nulls bools numbers strings arrays objects string_utf8_bytes. record {
+            nulls = nulls;
+            bools = bools;
+            numbers = numbers;
+            strings = strings;
+            arrays = arrays;
+            objects = objects;
+            string_utf8_bytes = string_utf8_bytes;
+        }
+    };
+}
+
+impl JsonSummary {
+    #[inline]
+    #[total]
+    pub const fn empty() -> JsonSummary
+        ensures { result ≡ specs.empty_summary }
+    {
+        JsonSummary {
+            nulls: 0,
+            bools: 0,
+            numbers: 0,
+            strings: 0,
+            arrays: 0,
+            objects: 0,
+            string_utf8_bytes: 0,
+        }
+    }
+
+    #[inline]
+    #[total]
+    pub const fn to_le_bytes(self) -> [u8; 56]
+        ensures { result ≡ specs.encode_summary_le self }
+    {
+        let [n0, n1, n2, n3, n4, n5, n6, n7] = self.nulls.to_le_bytes();
+        let [b0, b1, b2, b3, b4, b5, b6, b7] = self.bools.to_le_bytes();
+        let [m0, m1, m2, m3, m4, m5, m6, m7] = self.numbers.to_le_bytes();
+        let [s0, s1, s2, s3, s4, s5, s6, s7] = self.strings.to_le_bytes();
+        let [a0, a1, a2, a3, a4, a5, a6, a7] = self.arrays.to_le_bytes();
+        let [o0, o1, o2, o3, o4, o5, o6, o7] = self.objects.to_le_bytes();
+        let [u0, u1, u2, u3, u4, u5, u6, u7] = self.string_utf8_bytes.to_le_bytes();
+        [
+            n0, n1, n2, n3, n4, n5, n6, n7,
+            b0, b1, b2, b3, b4, b5, b6, b7,
+            m0, m1, m2, m3, m4, m5, m6, m7,
+            s0, s1, s2, s3, s4, s5, s6, s7,
+            a0, a1, a2, a3, a4, a5, a6, a7,
+            o0, o1, o2, o3, o4, o5, o6, o7,
+            u0, u1, u2, u3, u4, u5, u6, u7,
+        ]
+    }
+}

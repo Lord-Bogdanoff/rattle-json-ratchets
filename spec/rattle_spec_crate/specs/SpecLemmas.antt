@@ -1,0 +1,851 @@
+-- Machine-checked length, progress, and counter-bound lemmas for `Rfc8259.antt`.
+-- Zero axioms, zero holes. Ensures every `JsonSummary` counter on a valid 64-bit `&[u8]` slice
+-- satisfies `counter <= length bytes < 2^63 < 2^64`, discharging `#![total]` `u64` non-overflow.
+
+from Prim.Native.Nat use suc, zero, ℕ, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
+from Rattle.json_spec.specs.Rfc8259 use
+    JsonSummary, add_summary, array_summary, bind_opt, bool_summary, hex4, is_digit,
+    is_scalar_bool, is_simple_escape, is_ws, null_summary, number_summary, object_summary,
+    parse_array_rest, parse_escape, parse_exp, parse_frac, parse_int, parse_low_surrogate,
+    parse_member_key, parse_number, parse_object_rest, parse_string, parse_string_body,
+    parse_u_escape, parse_unescaped, parse_value, skip_digits, skip_ws, string_summary,
+    strip_prefix, take_digits1, take_utf8_2, take_utf8_3, take_utf8_4
+from Rattle.core.specs.Text.Utf8 use encode
+from native.Bool use eqb, leb, ltb
+from native.List use length
+from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
+from std.List use List, [], ◌∷◌
+from std.Option use Option, none, some
+from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
+
+pub split_opt {ℓ κ} : {A : Type ℓ} {P : Type κ} (oa : Option A)
+    → (oa ≡ none → P)
+    → ((x : A) → oa ≡ some x → P)
+    → P
+split_opt none on_none _ = on_none refl
+split_opt (some x) _ on_some = on_some x refl
+
+pub record SummaryBounded (s : JsonSummary) (k : ℕ) : Type 0 where
+  pub nulls : s.nulls ≤ k
+  pub bools : s.bools ≤ k
+  pub numbers : s.numbers ≤ k
+  pub strings : s.strings ≤ k
+  pub arrays : s.arrays ≤ k
+  pub objects : s.objects ≤ k
+  pub string_utf8_bytes : s.string_utf8_bytes ≤ k
+
+pub add_summary_bounded : {a b : JsonSummary} {ka kb : ℕ}
+    → SummaryBounded a ka
+    → SummaryBounded b kb
+    → SummaryBounded (add_summary a b) (ka + kb)
+add_summary_bounded ba bb = record {
+  nulls = omega only (ba.nulls, bb.nulls);
+  bools = omega only (ba.bools, bb.bools);
+  numbers = omega only (ba.numbers, bb.numbers);
+  strings = omega only (ba.strings, bb.strings);
+  arrays = omega only (ba.arrays, bb.arrays);
+  objects = omega only (ba.objects, bb.objects);
+  string_utf8_bytes = omega only (ba.string_utf8_bytes, bb.string_utf8_bytes);
+}
+
+pub widen_summary_bounded : {s : JsonSummary} {k1 k2 : ℕ}
+    → SummaryBounded s k1
+    → k1 ≤ k2
+    → SummaryBounded s k2
+widen_summary_bounded bs le = record {
+  nulls = omega only (bs.nulls, le);
+  bools = omega only (bs.bools, le);
+  numbers = omega only (bs.numbers, le);
+  strings = omega only (bs.strings, le);
+  arrays = omega only (bs.arrays, le);
+  objects = omega only (bs.objects, le);
+  string_utf8_bytes = omega only (bs.string_utf8_bytes, le);
+}
+
+pub skip_ws_le : (s : List ℕ) → length (skip_ws s) ≤ length s
+skip_ws_le [] = omega
+skip_ws_le (_ ∷ rest) = grind_qf (skip_ws_le rest)
+
+pub skip_digits_le : (s : List ℕ) → length (skip_digits s) ≤ length s
+skip_digits_le [] = omega
+skip_digits_le (_ ∷ rest) = grind_qf (skip_digits_le rest)
+
+pub take_digits1_le : (s r : List ℕ) → take_digits1 s ≡ some r → length r + 1 ≤ length s
+take_digits1_le [] _ eq = absurd (grind_qf only eq)
+take_digits1_le (_ ∷ rest) _ eq =
+    let ih = skip_digits_le rest in
+    grind_qf only (eq, ih)
+
+pub parse_int_le : (s r : List ℕ) → parse_int s ≡ some r → length r + 1 ≤ length s
+parse_int_le [] _ eq = absurd (grind_qf only eq)
+parse_int_le (_ ∷ rest) _ eq =
+    let ih = skip_digits_le rest in
+    grind_qf only (eq, ih)
+
+pub parse_frac_le : (s r : List ℕ) → parse_frac s ≡ some r → length r ≤ length s
+parse_frac_le [] _ eq = grind_qf only eq
+parse_frac_le (b ∷ rest) r eq = by_dot (eqb b b'.') refl
+  where
+    by_dot : (flag : Bool) → eqb b b'.' ≡ flag → length r ≤ length (b ∷ rest)
+    by_dot true deq =
+        let eq2 : take_digits1 rest ≡ some r = grind_qf only (eq, deq) in
+        let d1 = take_digits1_le rest r eq2 in
+        omega only d1
+    by_dot false deq = grind_qf only (eq, deq)
+
+pub parse_exp_le : (s r : List ℕ) → parse_exp s ≡ some r → length r ≤ length s
+parse_exp_le [] _ eq = grind_qf only eq
+parse_exp_le (b ∷ rest) r eq = by_e (eqb b b'e' || eqb b b'E') refl
+  where
+    by_e : (flag : Bool) → (eqb b b'e' || eqb b b'E') ≡ flag → length r ≤ length (b ∷ rest)
+    by_e false eeq = grind_qf only (eq, eeq)
+    by_e true eeq = by_rest rest eq
+      where
+        by_rest : (xs : List ℕ) → parse_exp (b ∷ xs) ≡ some r → length r ≤ length (b ∷ xs)
+        by_rest [] eq0 = absurd (grind_qf only (eq0, eeq))
+        by_rest (s ∷ r2) eq1 = by_sign (eqb s b'+' || eqb s b'-') refl
+          where
+            by_sign : (sf : Bool) → (eqb s b'+' || eqb s b'-') ≡ sf → length r ≤ length (b ∷ s ∷ r2)
+            by_sign true seq =
+                let eq2 : take_digits1 r2 ≡ some r = grind_qf only (eq1, eeq, seq) in
+                let d1 = take_digits1_le r2 r eq2 in
+                omega only d1
+            by_sign false seq =
+                let eq2 : take_digits1 (s ∷ r2) ≡ some r = grind_qf only (eq1, eeq, seq) in
+                let d1 = take_digits1_le (s ∷ r2) r eq2 in
+                omega only d1
+
+pub parse_number_le : (s r : List ℕ) → parse_number s ≡ some r → length r + 1 ≤ length s
+parse_number_le [] _ eq = absurd (grind_qf only eq)
+parse_number_le (b ∷ rest) r eq = by_minus (eqb b b'-') refl
+  where
+    by_minus : (mf : Bool) → eqb b b'-' ≡ mf → length r + 1 ≤ length (b ∷ rest)
+    by_minus true meq =
+        split_opt (parse_int rest)
+          (λ n1. absurd (grind_qf only (eq, meq, n1)))
+          (λ r1 s1.
+            split_opt (parse_frac r1)
+              (λ n2. absurd (grind_qf only (eq, meq, s1, n2)))
+              (λ r2 s2.
+                let eq_exp : parse_exp r2 ≡ some r = grind_qf only (eq, meq, s1, s2) in
+                let l_int = parse_int_le rest r1 s1 in
+                let l_frac = parse_frac_le r1 r2 s2 in
+                let l_exp = parse_exp_le r2 r eq_exp in
+                omega only (l_int, l_frac, l_exp)))
+    by_minus false meq =
+        split_opt (parse_int (b ∷ rest))
+          (λ n1. absurd (grind_qf only (eq, meq, n1)))
+          (λ r1 s1.
+            split_opt (parse_frac r1)
+              (λ n2. absurd (grind_qf only (eq, meq, s1, n2)))
+              (λ r2 s2.
+                let eq_exp : parse_exp r2 ≡ some r = grind_qf only (eq, meq, s1, s2) in
+                let l_int = parse_int_le (b ∷ rest) r1 s1 in
+                let l_frac = parse_frac_le r1 r2 s2 in
+                let l_exp = parse_exp_le r2 r eq_exp in
+                omega only (l_int, l_frac, l_exp)))
+
+pub strip_prefix_le : (p s r : List ℕ) → strip_prefix p s ≡ some r → length r + length p ≡ length s
+strip_prefix_le [] _ _ eq = grind_qf only eq
+strip_prefix_le (_ ∷ _) [] _ eq = absurd (grind_qf only eq)
+strip_prefix_le (p ∷ ps) (x ∷ xs) r eq =
+    by_eq (λ eq2. strip_prefix_le ps xs r eq2) (eqb p x) refl
+  where
+    by_eq : (ih : strip_prefix ps xs ≡ some r → length r + length ps ≡ length xs)
+        (ef : Bool) → eqb p x ≡ ef → length r + length (p ∷ ps) ≡ length (x ∷ xs)
+    by_eq _ false eeq = absurd (grind_qf only (eq, eeq))
+    by_eq ih true eeq =
+        let eq2 : strip_prefix ps xs ≡ some r = grind_qf only (eq, eeq) in
+        let step = ih eq2 in
+        omega only step
+
+pub encode_len_le4 : (u : ℕ) → length (encode u) ≤ 4
+encode_len_le4 _ = grind_qf
+
+pub parse_low_surrogate_le : (u : ℕ) (s r : List ℕ) (n : ℕ)
+    → parse_low_surrogate u s ≡ some (n, r)
+    → n + 2 + length r ≤ length s
+parse_low_surrogate_le u (b0 ∷ b1 ∷ l1 ∷ l2 ∷ l3 ∷ l4 ∷ rest2) r n eq = by_hdr (eqb b0 b'\\' && eqb b1 b'u') refl
+  where
+    by_hdr : (hf : Bool) → (eqb b0 b'\\' && eqb b1 b'u') ≡ hf → n + 2 + length r ≤ length (b0 ∷ b1 ∷ l1 ∷ l2 ∷ l3 ∷ l4 ∷ rest2)
+    by_hdr false heq = absurd (grind_qf only (eq, heq))
+    by_hdr true heq =
+        split_opt (hex4 l1 l2 l3 l4)
+          (λ hn. absurd (grind_qf only (eq, heq, hn)))
+          (λ v hv.
+            let elen = encode_len_le4 (0x1_0000 + (u - 0xd800) * 0x400 + (v - 0xdc00)) in
+            grind_qf only (eq, heq, hv, elen))
+parse_low_surrogate_le _ [] _ _ eq = absurd (grind_qf only eq)
+parse_low_surrogate_le _ [ _ ] _ _ eq = absurd (grind_qf only eq)
+parse_low_surrogate_le _ [ _, _ ] _ _ eq = absurd (grind_qf only eq)
+parse_low_surrogate_le _ [ _, _, _ ] _ _ eq = absurd (grind_qf only eq)
+parse_low_surrogate_le _ [ _, _, _, _ ] _ _ eq = absurd (grind_qf only eq)
+parse_low_surrogate_le _ [ _, _, _, _, _ ] _ _ eq = absurd (grind_qf only eq)
+
+pub parse_u_escape_le : (s r : List ℕ) (n : ℕ)
+    → parse_u_escape s ≡ some (n, r)
+    → n + length r ≤ length s
+parse_u_escape_le (h1 ∷ h2 ∷ h3 ∷ h4 ∷ rest) r n eq =
+    split_opt (hex4 h1 h2 h3 h4)
+      (λ hn. absurd (grind_qf only (eq, hn)))
+      (λ u hu. by_sc u hu (is_scalar_bool u) refl)
+  where
+    by_sc : (u : ℕ) → hex4 h1 h2 h3 h4 ≡ some u → (sf : Bool) → is_scalar_bool u ≡ sf
+        → n + length r ≤ length (h1 ∷ h2 ∷ h3 ∷ h4 ∷ rest)
+    by_sc u hu true seq =
+        let elen = encode_len_le4 u in
+        grind_qf only (eq, hu, seq, elen)
+    by_sc u hu false seq = by_hi (leb 0xd800 u && leb u 0xdbff) refl
+      where
+        by_hi : (hf : Bool) → (leb 0xd800 u && leb u 0xdbff) ≡ hf → n + length r ≤ length (h1 ∷ h2 ∷ h3 ∷ h4 ∷ rest)
+        by_hi false heq = absurd (grind_qf only (eq, hu, seq, heq))
+        by_hi true heq =
+            let out_pair : ℕ × List ℕ = (n, r) in
+            let eq_lo : parse_low_surrogate u rest ≡ some out_pair = grind_qf only (eq, hu, seq, heq) in
+            let lo = parse_low_surrogate_le u rest r n eq_lo in
+            omega only lo
+parse_u_escape_le [] _ _ eq = absurd (grind_qf only eq)
+parse_u_escape_le [ _ ] _ _ eq = absurd (grind_qf only eq)
+parse_u_escape_le [ _, _ ] _ _ eq = absurd (grind_qf only eq)
+parse_u_escape_le [ _, _, _ ] _ _ eq = absurd (grind_qf only eq)
+
+pub parse_escape_le : (s r : List ℕ) (n : ℕ)
+    → parse_escape s ≡ some (n, r)
+    → n + length r ≤ length s
+parse_escape_le [] _ _ eq = absurd (grind_qf only eq)
+parse_escape_le (b ∷ rest) r n eq = by_se (is_simple_escape b) refl
+  where
+    by_se : (sf : Bool) → is_simple_escape b ≡ sf → n + length r ≤ length (b ∷ rest)
+    by_se true seq = grind_qf only (eq, seq)
+    by_se false seq = by_u (eqb b b'u') refl
+      where
+        by_u : (uf : Bool) → eqb b b'u' ≡ uf → n + length r ≤ length (b ∷ rest)
+        by_u false ueq = absurd (grind_qf only (eq, seq, ueq))
+        by_u true ueq =
+            let out_pair : ℕ × List ℕ = (n, r) in
+            let eq2 : parse_u_escape rest ≡ some out_pair = grind_qf only (eq, seq, ueq) in
+            let ue = parse_u_escape_le rest r n eq2 in
+            omega only ue
+
+pub take_utf8_2_le : (b0 : ℕ) (s r : List ℕ) (n : ℕ)
+    → take_utf8_2 b0 s ≡ some (n, r)
+    → n + length r ≡ suc (length s)
+take_utf8_2_le _ [] _ _ eq = absurd (grind_qf only eq)
+take_utf8_2_le _ (_ ∷ _) _ _ eq = grind_qf only eq
+
+pub take_utf8_3_le : (b0 : ℕ) (s r : List ℕ) (n : ℕ)
+    → take_utf8_3 b0 s ≡ some (n, r)
+    → n + length r ≡ suc (length s)
+take_utf8_3_le _ [] _ _ eq = absurd (grind_qf only eq)
+take_utf8_3_le _ [ _ ] _ _ eq = absurd (grind_qf only eq)
+take_utf8_3_le _ (_ ∷ _ ∷ _) _ _ eq = grind_qf only eq
+
+pub take_utf8_4_le : (b0 : ℕ) (s r : List ℕ) (n : ℕ)
+    → take_utf8_4 b0 s ≡ some (n, r)
+    → n + length r ≡ suc (length s)
+take_utf8_4_le _ [] _ _ eq = absurd (grind_qf only eq)
+take_utf8_4_le _ [ _ ] _ _ eq = absurd (grind_qf only eq)
+take_utf8_4_le _ [ _, _ ] _ _ eq = absurd (grind_qf only eq)
+take_utf8_4_le _ (_ ∷ _ ∷ _ ∷ _) _ _ eq = grind_qf only eq
+
+pub parse_unescaped_le : (s r : List ℕ) (n : ℕ)
+    → parse_unescaped s ≡ some (n, r)
+    → n + length r ≡ length s
+parse_unescaped_le [] _ _ eq = absurd (grind_qf only eq)
+parse_unescaped_le (b0 ∷ rest) r n eq = by_ascii (ltb b0 0x80) refl
+  where
+    by_ascii : (af : Bool) → ltb b0 0x80 ≡ af → n + length r ≡ length (b0 ∷ rest)
+    by_ascii true aeq = grind_qf only (eq, aeq)
+    by_ascii false aeq = by_2 (leb 0xc2 b0 && leb b0 0xdf) refl
+      where
+        by_2 : (f2 : Bool) → (leb 0xc2 b0 && leb b0 0xdf) ≡ f2 → n + length r ≡ length (b0 ∷ rest)
+        by_2 true eq2 =
+            let out_pair : ℕ × List ℕ = (n, r) in
+            let t2 : take_utf8_2 b0 rest ≡ some out_pair = grind_qf only (eq, aeq, eq2) in
+            take_utf8_2_le b0 rest r n t2
+        by_2 false eq2 = by_3 (leb 0xe0 b0 && leb b0 0xef) refl
+          where
+            by_3 : (f3 : Bool) → (leb 0xe0 b0 && leb b0 0xef) ≡ f3 → n + length r ≡ length (b0 ∷ rest)
+            by_3 true eq3 =
+                let out_pair : ℕ × List ℕ = (n, r) in
+                let t3 : take_utf8_3 b0 rest ≡ some out_pair = grind_qf only (eq, aeq, eq2, eq3) in
+                take_utf8_3_le b0 rest r n t3
+            by_3 false eq3 = by_4 (leb 0xf0 b0 && leb b0 0xf4) refl
+              where
+                by_4 : (f4 : Bool) → (leb 0xf0 b0 && leb b0 0xf4) ≡ f4 → n + length r ≡ length (b0 ∷ rest)
+                by_4 false eq4 = absurd (grind_qf only (eq, aeq, eq2, eq3, eq4))
+                by_4 true eq4 =
+                    let out_pair : ℕ × List ℕ = (n, r) in
+                    let t4 : take_utf8_4 b0 rest ≡ some out_pair = grind_qf only (eq, aeq, eq2, eq3, eq4) in
+                    take_utf8_4_le b0 rest r n t4
+
+pub parse_string_body_le : (fuel acc : ℕ) (s r : List ℕ) (out : ℕ)
+    → parse_string_body fuel acc s ≡ some (out, r)
+    → out + 1 + length r ≤ acc + length s
+parse_string_body_le zero _ _ _ _ eq = absurd (grind_qf only eq)
+parse_string_body_le (suc _) _ [] _ _ eq = absurd (grind_qf only eq)
+parse_string_body_le (suc fuel) acc (b ∷ rest) r out eq =
+    by_q (λ a2 s2 eq_rec. parse_string_body_le fuel a2 s2 r out eq_rec) (eqb b b'"') refl
+  where
+    by_q : (ih : (a2 : ℕ) (s2 : List ℕ) → parse_string_body fuel a2 s2 ≡ some (out, r) → out + 1 + length r ≤ a2 + length s2)
+        (qf : Bool) → eqb b b'"' ≡ qf → out + 1 + length r ≤ acc + length (b ∷ rest)
+    by_q _ true qeq = grind_qf only (eq, qeq)
+    by_q ih false qeq = by_bs (eqb b b'\\') refl
+      where
+        by_bs : (bf : Bool) → eqb b b'\\' ≡ bf → out + 1 + length r ≤ acc + length (b ∷ rest)
+        by_bs true beq =
+            split_opt (parse_escape rest)
+              (λ en. absurd (grind_qf only (eq, qeq, beq, en)))
+              (λ p ep.
+                let out_pair : ℕ × List ℕ = (out, r) in
+                let eq_rec : parse_string_body fuel (acc + p.0) p.1 ≡ some out_pair = grind_qf only (eq, qeq, beq, ep) in
+                let l_esc = parse_escape_le rest p.1 p.0 ep in
+                let step = ih (acc + p.0) p.1 eq_rec in
+                omega only (l_esc, step))
+        by_bs false beq =
+            split_opt (parse_unescaped (b ∷ rest))
+              (λ un. absurd (grind_qf only (eq, qeq, beq, un)))
+              (λ p up.
+                let out_pair : ℕ × List ℕ = (out, r) in
+                let eq_rec : parse_string_body fuel (acc + p.0) p.1 ≡ some out_pair = grind_qf only (eq, qeq, beq, up) in
+                let l_un = parse_unescaped_le (b ∷ rest) p.1 p.0 up in
+                let step = ih (acc + p.0) p.1 eq_rec in
+                omega only (l_un, step))
+
+pub parse_string_le : (s r : List ℕ) (out : ℕ)
+    → parse_string s ≡ some (out, r)
+    → out + 2 + length r ≤ length s
+parse_string_le [] _ _ eq = absurd (grind_qf only eq)
+parse_string_le (b ∷ rest) r out eq = by_q (eqb b b'"') refl
+  where
+    by_q : (qf : Bool) → eqb b b'"' ≡ qf → out + 2 + length r ≤ length (b ∷ rest)
+    by_q false qeq = absurd (grind_qf only (eq, qeq))
+    by_q true qeq =
+        let out_pair : ℕ × List ℕ = (out, r) in
+        let eq2 : parse_string_body (suc (length rest)) 0 rest ≡ some out_pair = grind_qf only (eq, qeq) in
+        let sb = parse_string_body_le (suc (length rest)) 0 rest r out eq2 in
+        omega only sb
+
+abbrev OutPair : Type 0
+OutPair = JsonSummary × List ℕ
+
+abbrev out_pair : JsonSummary → List ℕ → OutPair
+out_pair sum r = (sum, r)
+
+pub parse_member_key_le : (s r : List ℕ) (sum : JsonSummary)
+    → parse_member_key s ≡ some (sum, r)
+    → SummaryBounded sum (length s - length r) × (length r + 3 ≤ length s)
+parse_member_key_le s r sum eq =
+    split_opt (parse_string s)
+      (λ sn. absurd (grind_qf only (eq, sn)))
+      (λ kp eq_s.
+        let sl = parse_string_le s kp.1 kp.0 eq_s in
+        let ws1 = skip_ws_le kp.1 in
+        let eq_c : elim (skip_ws kp.1) [ [] ↦ none | c ∷ rest ↦ cond (eqb c b':') (some (string_summary kp.0, skip_ws rest)) none ] ≡ some (out_pair sum r) =
+          grind_qf only (eq, eq_s) in
+        by_ws kp.0 kp.1 sl (skip_ws kp.1) ws1 eq_c)
+  where
+    by_ws : (klen : ℕ) (krest : List ℕ) → klen + 2 + length krest ≤ length s
+        → (ws : List ℕ) → length ws ≤ length krest
+        → elim ws [ [] ↦ none | c ∷ rest ↦ cond (eqb c b':') (some (string_summary klen, skip_ws rest)) none ] ≡ some (out_pair sum r)
+        → SummaryBounded sum (length s - length r) × (length r + 3 ≤ length s)
+    by_ws _ _ _ [] _ eq0 = absurd (grind_qf only eq0)
+    by_ws klen _ sl0 (c ∷ rest) ws_le eq1 = by_col (eqb c b':') refl
+      where
+        by_col : (cf : Bool) → eqb c b':' ≡ cf → SummaryBounded sum (length s - length r) × (length r + 3 ≤ length s)
+        by_col false ceq = absurd (grind_qf only (eq1, ceq))
+        by_col true ceq =
+            let r_eq : skip_ws rest ≡ r = grind_qf only (eq1, ceq) in
+            let r_len = ap length r_eq in
+            let sum_eq : string_summary klen ≡ sum = grind_qf only (eq1, ceq) in
+            let ws2 = skip_ws_le rest in
+            let r_le : length r ≤ length rest = omega only (r_len, ws2) in
+            let b3 : length r + 3 ≤ length s = omega only (sl0, ws_le, r_le) in
+            let k_le : klen ≤ length s - length r = omega only (sl0, ws_le, r_le) in
+            let one_le : 1 ≤ length s - length r = omega only b3 in
+            let sb0 : SummaryBounded (string_summary klen) (length s - length r) = record {
+              nulls = omega; bools = omega; numbers = omega; strings = one_le; arrays = omega; objects = omega; string_utf8_bytes = k_le;
+            } in
+            (grind_qf only (sum_eq, sb0), b3)
+
+abbrev ValueIH : ℕ → Type 0
+ValueIH fuel =
+    (depth : ℕ) (s r : List ℕ) (sum : JsonSummary)
+    → parse_value fuel depth s ≡ some (sum, r)
+    → SummaryBounded sum (length s - length r) × (length r + 1 ≤ length s)
+
+abbrev ArrayIH : ℕ → Type 0
+ArrayIH fuel =
+    (d : ℕ) (acc : JsonSummary) (s r : List ℕ) (sum : JsonSummary) (k : ℕ)
+    → parse_array_rest fuel d acc s ≡ some (sum, r)
+    → SummaryBounded acc k
+    → SummaryBounded sum (k + (length s - length r)) × (length r + 1 ≤ length s)
+
+abbrev ObjectIH : ℕ → Type 0
+ObjectIH fuel =
+    (d : ℕ) (acc : JsonSummary) (s r : List ℕ) (sum : JsonSummary) (k : ℕ)
+    → parse_object_rest fuel d acc s ≡ some (sum, r)
+    → SummaryBounded acc k
+    → SummaryBounded sum (k + (length s - length r)) × (length r + 1 ≤ length s)
+
+step_value : (fuel : ℕ) → ValueIH fuel → ArrayIH fuel → ObjectIH fuel → ValueIH (suc fuel)
+step_value fuel ih_v ih_a ih_o depth s r sum eq = by_ws (skip_ws s) (skip_ws_le s) eq
+  where
+    by_ws : (ws : List ℕ) → length ws ≤ length s
+        → elim ws [
+            | [] ↦ none
+            | b ∷ rest ↦
+                cond (eqb b b'"') (bind_opt (parse_string (b ∷ rest)) λ sp. some (string_summary sp.0, sp.1))
+                  (cond (eqb b b'[')
+                    (elim depth [
+                      | zero ↦ none
+                      | suc d ↦
+                          elim (skip_ws rest) [
+                            | [] ↦ none
+                            | b1 ∷ after ↦
+                                cond (eqb b1 b']') (some (array_summary, after))
+                                  (bind_opt (parse_value fuel d (b1 ∷ after)) λ vp.
+                                    parse_array_rest fuel d (add_summary array_summary vp.0) vp.1)
+                          ]
+                    ])
+                    (cond (eqb b b'{')
+                      (elim depth [
+                        | zero ↦ none
+                        | suc d ↦
+                            elim (skip_ws rest) [
+                              | [] ↦ none
+                              | b1 ∷ after ↦
+                                  cond (eqb b1 b'}') (some (object_summary, after))
+                                    (bind_opt (parse_member_key (b1 ∷ after)) λ kp.
+                                      bind_opt (parse_value fuel d kp.1) λ vp.
+                                        parse_object_rest fuel d
+                                          (add_summary object_summary (add_summary kp.0 vp.0)) vp.1)
+                            ]
+                      ])
+                      (cond (eqb b b'n')
+                        (bind_opt (strip_prefix [ b'n', b'u', b'l', b'l' ] (b ∷ rest)) λ r1. some (null_summary, r1))
+                        (cond (eqb b b't')
+                          (bind_opt (strip_prefix [ b't', b'r', b'u', b'e' ] (b ∷ rest)) λ r1. some (bool_summary, r1))
+                          (cond (eqb b b'f')
+                            (bind_opt (strip_prefix [ b'f', b'a', b'l', b's', b'e' ] (b ∷ rest)) λ r1. some (bool_summary, r1))
+                            (bind_opt (parse_number (b ∷ rest)) λ r1. some (number_summary, r1)))))))
+          ] ≡ some (out_pair sum r)
+        → SummaryBounded sum (length s - length r) × (length r + 1 ≤ length s)
+    by_ws [] _ eq0 = absurd (grind_qf only eq0)
+    by_ws (b ∷ rest) ws_le eq1 = by_str (eqb b b'"') refl
+      where
+        by_str : (qf : Bool) → eqb b b'"' ≡ qf → SummaryBounded sum (length s - length r) × (length r + 1 ≤ length s)
+        by_str true qeq =
+            split_opt (parse_string (b ∷ rest))
+              (λ sn. absurd (grind_qf only (eq1, qeq, sn)))
+              (λ sp eq_ps.
+                let sl = parse_string_le (b ∷ rest) sp.1 sp.0 eq_ps in
+                let r_eq : sp.1 ≡ r = grind_qf only (eq1, qeq, eq_ps) in
+                let r_len = ap length r_eq in
+                let sum_eq : string_summary sp.0 ≡ sum = grind_qf only (eq1, qeq, eq_ps) in
+                let r_le : sp.0 + 2 + length r ≤ length s = omega only (sl, ws_le, r_len) in
+                let b1 : length r + 1 ≤ length s = omega only r_le in
+                let sb0 : SummaryBounded (string_summary sp.0) (length s - length r) = record {
+                  nulls = omega; bools = omega; numbers = omega; strings = omega only r_le; arrays = omega; objects = omega; string_utf8_bytes = omega only r_le;
+                } in
+                (grind_qf only (sum_eq, sb0), b1))
+        by_str false qeq = by_arr (eqb b b'[') refl
+          where
+            by_arr : (af : Bool) → eqb b b'[' ≡ af → SummaryBounded sum (length s - length r) × (length r + 1 ≤ length s)
+            by_arr true aeq =
+                let eq_d : elim depth [
+                    | zero ↦ none
+                    | suc d ↦
+                        elim (skip_ws rest) [
+                          | [] ↦ none
+                          | b1 ∷ after ↦
+                              cond (eqb b1 b']') (some (array_summary, after))
+                                (bind_opt (parse_value fuel d (b1 ∷ after)) λ vp.
+                                  parse_array_rest fuel d (add_summary array_summary vp.0) vp.1)
+                        ]
+                  ] ≡ some (out_pair sum r) = grind_qf only (eq1, qeq, aeq) in
+                by_d depth eq_d
+              where
+                by_d : (dp : ℕ)
+                    → elim dp [
+                        | zero ↦ none
+                        | suc d ↦
+                            elim (skip_ws rest) [
+                              | [] ↦ none
+                              | b1 ∷ after ↦
+                                  cond (eqb b1 b']') (some (array_summary, after))
+                                    (bind_opt (parse_value fuel d (b1 ∷ after)) λ vp.
+                                      parse_array_rest fuel d (add_summary array_summary vp.0) vp.1)
+                            ]
+                      ] ≡ some (out_pair sum r)
+                    → SummaryBounded sum (length s - length r) × (length r + 1 ≤ length s)
+                by_d zero deq0 = absurd (grind_qf only deq0)
+                by_d (suc d) deq1 = by_aws (skip_ws rest) (skip_ws_le rest) deq1
+                  where
+                    by_aws : (aws : List ℕ) → length aws ≤ length rest
+                        → elim aws [
+                            | [] ↦ none
+                            | b1 ∷ after ↦
+                                cond (eqb b1 b']') (some (array_summary, after))
+                                  (bind_opt (parse_value fuel d (b1 ∷ after)) λ vp.
+                                    parse_array_rest fuel d (add_summary array_summary vp.0) vp.1)
+                          ] ≡ some (out_pair sum r)
+                        → SummaryBounded sum (length s - length r) × (length r + 1 ≤ length s)
+                    by_aws [] _ aeq0 = absurd (grind_qf only aeq0)
+                    by_aws (b1 ∷ after) aws_le aeq1 = by_close (eqb b1 b']') refl
+                      where
+                        by_close : (cf : Bool) → eqb b1 b']' ≡ cf → SummaryBounded sum (length s - length r) × (length r + 1 ≤ length s)
+                        by_close true ceq =
+                            let r_eq : after ≡ r = grind_qf only (aeq1, ceq) in
+                            let r_len = ap length r_eq in
+                            let sum_eq : array_summary ≡ sum = grind_qf only (aeq1, ceq) in
+                            let b2 : length r + 2 ≤ length s = omega only (ws_le, aws_le, r_len) in
+                            let sb0 : SummaryBounded array_summary (length s - length r) = record {
+                              nulls = omega; bools = omega; numbers = omega; strings = omega; arrays = omega only b2; objects = omega; string_utf8_bytes = omega;
+                            } in
+                            (grind_qf only (sum_eq, sb0), omega only b2)
+                        by_close false ceq =
+                            split_opt (parse_value fuel d (b1 ∷ after))
+                              (λ vn. absurd (grind_qf only (aeq1, ceq, vn)))
+                              (λ vp eq_v.
+                                let eq_ar : parse_array_rest fuel d (add_summary array_summary vp.0) vp.1 ≡ some (out_pair sum r) =
+                                  grind_qf only (aeq1, ceq, eq_v) in
+                                let (vb, vl) = ih_v d (b1 ∷ after) vp.1 vp.0 eq_v in
+                                let ab0 : SummaryBounded array_summary 1 = record {
+                                  nulls = omega; bools = omega; numbers = omega; strings = omega; arrays = omega; objects = omega; string_utf8_bytes = omega;
+                                } in
+                                let acc_b = add_summary_bounded ab0 vb in
+                                let (rb, rl) = ih_a d (add_summary array_summary vp.0) vp.1 r sum (1 + (length (b1 ∷ after) - length vp.1)) eq_ar acc_b in
+                                let k_le : (1 + (length (b1 ∷ after) - length vp.1)) + (length vp.1 - length r) ≤ length s - length r =
+                                  omega only (ws_le, aws_le, vl, rl) in
+                                (widen_summary_bounded rb k_le, omega only (ws_le, aws_le, vl, rl)))
+            by_arr false aeq = by_obj (eqb b b'{') refl
+              where
+                by_obj : (of : Bool) → eqb b b'{' ≡ of → SummaryBounded sum (length s - length r) × (length r + 1 ≤ length s)
+                by_obj true oeq =
+                    let eq_d : elim depth [
+                        | zero ↦ none
+                        | suc d ↦
+                            elim (skip_ws rest) [
+                              | [] ↦ none
+                              | b1 ∷ after ↦
+                                  cond (eqb b1 b'}') (some (object_summary, after))
+                                    (bind_opt (parse_member_key (b1 ∷ after)) λ kp.
+                                      bind_opt (parse_value fuel d kp.1) λ vp.
+                                        parse_object_rest fuel d
+                                          (add_summary object_summary (add_summary kp.0 vp.0)) vp.1)
+                            ]
+                      ] ≡ some (out_pair sum r) = grind_qf only (eq1, qeq, aeq, oeq) in
+                    by_od depth eq_d
+                  where
+                    by_od : (dp : ℕ)
+                        → elim dp [
+                            | zero ↦ none
+                            | suc d ↦
+                                elim (skip_ws rest) [
+                                  | [] ↦ none
+                                  | b1 ∷ after ↦
+                                      cond (eqb b1 b'}') (some (object_summary, after))
+                                        (bind_opt (parse_member_key (b1 ∷ after)) λ kp.
+                                          bind_opt (parse_value fuel d kp.1) λ vp.
+                                            parse_object_rest fuel d
+                                              (add_summary object_summary (add_summary kp.0 vp.0)) vp.1)
+                                ]
+                          ] ≡ some (out_pair sum r)
+                        → SummaryBounded sum (length s - length r) × (length r + 1 ≤ length s)
+                    by_od zero oeq0 = absurd (grind_qf only oeq0)
+                    by_od (suc d) oeq1 = by_ows (skip_ws rest) (skip_ws_le rest) oeq1
+                      where
+                        by_ows : (ows : List ℕ) → length ows ≤ length rest
+                            → elim ows [
+                                | [] ↦ none
+                                | b1 ∷ after ↦
+                                    cond (eqb b1 b'}') (some (object_summary, after))
+                                      (bind_opt (parse_member_key (b1 ∷ after)) λ kp.
+                                        bind_opt (parse_value fuel d kp.1) λ vp.
+                                          parse_object_rest fuel d
+                                            (add_summary object_summary (add_summary kp.0 vp.0)) vp.1)
+                              ] ≡ some (out_pair sum r)
+                            → SummaryBounded sum (length s - length r) × (length r + 1 ≤ length s)
+                        by_ows [] _ oeq0 = absurd (grind_qf only oeq0)
+                        by_ows (b1 ∷ after) ows_le oeq2 = by_oclose (eqb b1 b'}') refl
+                          where
+                            by_oclose : (cf : Bool) → eqb b1 b'}' ≡ cf → SummaryBounded sum (length s - length r) × (length r + 1 ≤ length s)
+                            by_oclose true ceq =
+                                let r_eq : after ≡ r = grind_qf only (oeq2, ceq) in
+                                let r_len = ap length r_eq in
+                                let sum_eq : object_summary ≡ sum = grind_qf only (oeq2, ceq) in
+                                let b2 : length r + 2 ≤ length s = omega only (ws_le, ows_le, r_len) in
+                                let sb0 : SummaryBounded object_summary (length s - length r) = record {
+                                  nulls = omega; bools = omega; numbers = omega; strings = omega; arrays = omega; objects = omega only b2; string_utf8_bytes = omega;
+                                } in
+                                (grind_qf only (sum_eq, sb0), omega only b2)
+                            by_oclose false ceq =
+                                split_opt (parse_member_key (b1 ∷ after))
+                                  (λ kn. absurd (grind_qf only (oeq2, ceq, kn)))
+                                  (λ kp eq_k.
+                                    split_opt (parse_value fuel d kp.1)
+                                      (λ vn. absurd (grind_qf only (oeq2, ceq, eq_k, vn)))
+                                      (λ vp eq_v.
+                                        let eq_or : parse_object_rest fuel d (add_summary object_summary (add_summary kp.0 vp.0)) vp.1 ≡ some (out_pair sum r) =
+                                          grind_qf only (oeq2, ceq, eq_k, eq_v) in
+                                        let (kb, kl) = parse_member_key_le (b1 ∷ after) kp.1 kp.0 eq_k in
+                                        let (vb, vl) = ih_v d kp.1 vp.1 vp.0 eq_v in
+                                        let ob0 : SummaryBounded object_summary 1 = record {
+                                          nulls = omega; bools = omega; numbers = omega; strings = omega; arrays = omega; objects = omega; string_utf8_bytes = omega;
+                                        } in
+                                        let kv_b = add_summary_bounded kb vb in
+                                        let acc_b = add_summary_bounded ob0 kv_b in
+                                        let k0 = 1 + ((length (b1 ∷ after) - length kp.1) + (length kp.1 - length vp.1)) in
+                                        let (rb, rl) = ih_o d (add_summary object_summary (add_summary kp.0 vp.0)) vp.1 r sum k0 eq_or acc_b in
+                                        let k_le : k0 + (length vp.1 - length r) ≤ length s - length r =
+                                          omega only (ws_le, ows_le, kl, vl, rl) in
+                                        (widen_summary_bounded rb k_le, omega only (ws_le, ows_le, kl, vl, rl))))
+                by_obj false oeq = by_n (eqb b b'n') refl
+                  where
+                    by_n : (nf : Bool) → eqb b b'n' ≡ nf → SummaryBounded sum (length s - length r) × (length r + 1 ≤ length s)
+                    by_n true neq =
+                        split_opt (strip_prefix [ b'n', b'u', b'l', b'l' ] (b ∷ rest))
+                          (λ sn. absurd (grind_qf only (eq1, qeq, aeq, oeq, neq, sn)))
+                          (λ r1 eq_sp.
+                            let sp_le = strip_prefix_le [ b'n', b'u', b'l', b'l' ] (b ∷ rest) r1 eq_sp in
+                            let r_eq : r1 ≡ r = grind_qf only (eq1, qeq, aeq, oeq, neq, eq_sp) in
+                            let r_len = ap length r_eq in
+                            let sum_eq : null_summary ≡ sum = grind_qf only (eq1, qeq, aeq, oeq, neq, eq_sp) in
+                            let b4 : length r + 4 ≤ length s = omega only (ws_le, sp_le, r_len) in
+                            let sb0 : SummaryBounded null_summary (length s - length r) = record {
+                              nulls = omega only b4; bools = omega; numbers = omega; strings = omega; arrays = omega; objects = omega; string_utf8_bytes = omega;
+                            } in
+                            (grind_qf only (sum_eq, sb0), omega only b4))
+                    by_n false neq = by_t (eqb b b't') refl
+                      where
+                        by_t : (tf : Bool) → eqb b b't' ≡ tf → SummaryBounded sum (length s - length r) × (length r + 1 ≤ length s)
+                        by_t true teq =
+                            split_opt (strip_prefix [ b't', b'r', b'u', b'e' ] (b ∷ rest))
+                              (λ sn. absurd (grind_qf only (eq1, qeq, aeq, oeq, neq, teq, sn)))
+                              (λ r1 eq_sp.
+                                let sp_le = strip_prefix_le [ b't', b'r', b'u', b'e' ] (b ∷ rest) r1 eq_sp in
+                                let r_eq : r1 ≡ r = grind_qf only (eq1, qeq, aeq, oeq, neq, teq, eq_sp) in
+                                let r_len = ap length r_eq in
+                                let sum_eq : bool_summary ≡ sum = grind_qf only (eq1, qeq, aeq, oeq, neq, teq, eq_sp) in
+                                let b4 : length r + 4 ≤ length s = omega only (ws_le, sp_le, r_len) in
+                                let sb0 : SummaryBounded bool_summary (length s - length r) = record {
+                                  nulls = omega; bools = omega only b4; numbers = omega; strings = omega; arrays = omega; objects = omega; string_utf8_bytes = omega;
+                                } in
+                                (grind_qf only (sum_eq, sb0), omega only b4))
+                        by_t false teq = by_f (eqb b b'f') refl
+                          where
+                            by_f : (ff : Bool) → eqb b b'f' ≡ ff → SummaryBounded sum (length s - length r) × (length r + 1 ≤ length s)
+                            by_f true feq =
+                                split_opt (strip_prefix [ b'f', b'a', b'l', b's', b'e' ] (b ∷ rest))
+                                  (λ sn. absurd (grind_qf only (eq1, qeq, aeq, oeq, neq, teq, feq, sn)))
+                                  (λ r1 eq_sp.
+                                    let sp_le = strip_prefix_le [ b'f', b'a', b'l', b's', b'e' ] (b ∷ rest) r1 eq_sp in
+                                    let r_eq : r1 ≡ r = grind_qf only (eq1, qeq, aeq, oeq, neq, teq, feq, eq_sp) in
+                                    let r_len = ap length r_eq in
+                                    let sum_eq : bool_summary ≡ sum = grind_qf only (eq1, qeq, aeq, oeq, neq, teq, feq, eq_sp) in
+                                    let b5 : length r + 5 ≤ length s = omega only (ws_le, sp_le, r_len) in
+                                    let sb0 : SummaryBounded bool_summary (length s - length r) = record {
+                                      nulls = omega; bools = omega only b5; numbers = omega; strings = omega; arrays = omega; objects = omega; string_utf8_bytes = omega;
+                                    } in
+                                    (grind_qf only (sum_eq, sb0), omega only b5))
+                            by_f false feq =
+                                split_opt (parse_number (b ∷ rest))
+                                  (λ nn. absurd (grind_qf only (eq1, qeq, aeq, oeq, neq, teq, feq, nn)))
+                                  (λ r1 eq_num.
+                                    let nl = parse_number_le (b ∷ rest) r1 eq_num in
+                                    let r_eq : r1 ≡ r = grind_qf only (eq1, qeq, aeq, oeq, neq, teq, feq, eq_num) in
+                                    let r_len = ap length r_eq in
+                                    let sum_eq : number_summary ≡ sum = grind_qf only (eq1, qeq, aeq, oeq, neq, teq, feq, eq_num) in
+                                    let b1 : length r + 1 ≤ length s = omega only (ws_le, nl, r_len) in
+                                    let sb0 : SummaryBounded number_summary (length s - length r) = record {
+                                      nulls = omega; bools = omega; numbers = omega only b1; strings = omega; arrays = omega; objects = omega; string_utf8_bytes = omega;
+                                    } in
+                                    (grind_qf only (sum_eq, sb0), b1))
+
+step_array : (fuel : ℕ) → ValueIH fuel → ArrayIH fuel → ArrayIH (suc fuel)
+step_array fuel ih_v ih_a d acc s r sum k eq acc_b = by_ws (skip_ws s) (skip_ws_le s) eq
+  where
+    by_ws : (ws : List ℕ) → length ws ≤ length s
+        → elim ws [
+            | [] ↦ none
+            | b ∷ rest ↦
+                cond (eqb b b']') (some (acc, rest))
+                  (cond (eqb b b',')
+                    (bind_opt (parse_value fuel d (skip_ws rest)) λ vp.
+                      parse_array_rest fuel d (add_summary acc vp.0) vp.1) none)
+          ] ≡ some (out_pair sum r)
+        → SummaryBounded sum (k + (length s - length r)) × (length r + 1 ≤ length s)
+    by_ws [] _ eq0 = absurd (grind_qf only eq0)
+    by_ws (b ∷ rest) ws_le eq1 = by_cl (eqb b b']') refl
+      where
+        by_cl : (cf : Bool) → eqb b b']' ≡ cf → SummaryBounded sum (k + (length s - length r)) × (length r + 1 ≤ length s)
+        by_cl true ceq =
+            let r_eq : rest ≡ r = grind_qf only (eq1, ceq) in
+            let r_len = ap length r_eq in
+            let sum_eq : acc ≡ sum = grind_qf only (eq1, ceq) in
+            let b1 : length r + 1 ≤ length s = omega only (ws_le, r_len) in
+            let sb : SummaryBounded acc (k + (length s - length r)) = widen_summary_bounded acc_b omega in
+            (grind_qf only (sum_eq, sb), b1)
+        by_cl false ceq = by_cm (eqb b b',') refl
+          where
+            by_cm : (mf : Bool) → eqb b b',' ≡ mf → SummaryBounded sum (k + (length s - length r)) × (length r + 1 ≤ length s)
+            by_cm false meq = absurd (grind_qf only (eq1, ceq, meq))
+            by_cm true meq =
+                split_opt (parse_value fuel d (skip_ws rest))
+                  (λ vn. absurd (grind_qf only (eq1, ceq, meq, vn)))
+                  (λ vp eq_v.
+                    let eq_ar : parse_array_rest fuel d (add_summary acc vp.0) vp.1 ≡ some (out_pair sum r) =
+                      grind_qf only (eq1, ceq, meq, eq_v) in
+                    let ws2 = skip_ws_le rest in
+                    let (vb, vl) = ih_v d (skip_ws rest) vp.1 vp.0 eq_v in
+                    let acc2_b = add_summary_bounded acc_b vb in
+                    let k2 = k + (length (skip_ws rest) - length vp.1) in
+                    let (rb, rl) = ih_a d (add_summary acc vp.0) vp.1 r sum k2 eq_ar acc2_b in
+                    let k_le : k2 + (length vp.1 - length r) ≤ k + (length s - length r) =
+                      omega only (ws_le, ws2, vl, rl) in
+                    (widen_summary_bounded rb k_le, omega only (ws_le, ws2, vl, rl)))
+
+step_object : (fuel : ℕ) → ValueIH fuel → ObjectIH fuel → ObjectIH (suc fuel)
+step_object fuel ih_v ih_o d acc s r sum k eq acc_b = by_ws (skip_ws s) (skip_ws_le s) eq
+  where
+    by_ws : (ws : List ℕ) → length ws ≤ length s
+        → elim ws [
+            | [] ↦ none
+            | b ∷ rest ↦
+                cond (eqb b b'}') (some (acc, rest))
+                  (cond (eqb b b',')
+                    (bind_opt (parse_member_key (skip_ws rest)) λ kp.
+                      bind_opt (parse_value fuel d kp.1) λ vp.
+                        parse_object_rest fuel d (add_summary acc (add_summary kp.0 vp.0)) vp.1) none)
+          ] ≡ some (out_pair sum r)
+        → SummaryBounded sum (k + (length s - length r)) × (length r + 1 ≤ length s)
+    by_ws [] _ eq0 = absurd (grind_qf only eq0)
+    by_ws (b ∷ rest) ws_le eq1 = by_cl (eqb b b'}') refl
+      where
+        by_cl : (cf : Bool) → eqb b b'}' ≡ cf → SummaryBounded sum (k + (length s - length r)) × (length r + 1 ≤ length s)
+        by_cl true ceq =
+            let r_eq : rest ≡ r = grind_qf only (eq1, ceq) in
+            let r_len = ap length r_eq in
+            let sum_eq : acc ≡ sum = grind_qf only (eq1, ceq) in
+            let b1 : length r + 1 ≤ length s = omega only (ws_le, r_len) in
+            let sb : SummaryBounded acc (k + (length s - length r)) = widen_summary_bounded acc_b omega in
+            (grind_qf only (sum_eq, sb), b1)
+        by_cl false ceq = by_cm (eqb b b',') refl
+          where
+            by_cm : (mf : Bool) → eqb b b',' ≡ mf → SummaryBounded sum (k + (length s - length r)) × (length r + 1 ≤ length s)
+            by_cm false meq = absurd (grind_qf only (eq1, ceq, meq))
+            by_cm true meq =
+                split_opt (parse_member_key (skip_ws rest))
+                  (λ kn. absurd (grind_qf only (eq1, ceq, meq, kn)))
+                  (λ kp eq_k.
+                    split_opt (parse_value fuel d kp.1)
+                      (λ vn. absurd (grind_qf only (eq1, ceq, meq, eq_k, vn)))
+                      (λ vp eq_v.
+                        let eq_or : parse_object_rest fuel d (add_summary acc (add_summary kp.0 vp.0)) vp.1 ≡ some (out_pair sum r) =
+                          grind_qf only (eq1, ceq, meq, eq_k, eq_v) in
+                        let ws2 = skip_ws_le rest in
+                        let (kb, kl) = parse_member_key_le (skip_ws rest) kp.1 kp.0 eq_k in
+                        let (vb, vl) = ih_v d kp.1 vp.1 vp.0 eq_v in
+                        let kv_b = add_summary_bounded kb vb in
+                        let acc2_b = add_summary_bounded acc_b kv_b in
+                        let k2 = k + ((length (skip_ws rest) - length kp.1) + (length kp.1 - length vp.1)) in
+                        let (rb, rl) = ih_o d (add_summary acc (add_summary kp.0 vp.0)) vp.1 r sum k2 eq_or acc2_b in
+                        let k_le : k2 + (length vp.1 - length r) ≤ k + (length s - length r) =
+                          omega only (ws_le, ws2, kl, vl, rl) in
+                        (widen_summary_bounded rb k_le, omega only (ws_le, ws2, kl, vl, rl))))
+
+pub all_grammar_bounds : (fuel : ℕ) → ValueIH fuel × ArrayIH fuel × ObjectIH fuel
+all_grammar_bounds zero =
+    (λ _ _ _ _ eq. absurd (grind_qf only eq),
+      λ _ _ _ _ _ _ eq _. absurd (grind_qf only eq),
+      λ _ _ _ _ _ _ eq _. absurd (grind_qf only eq))
+all_grammar_bounds (suc fuel) =
+    let (ih_v, ih_a, ih_o) = all_grammar_bounds fuel in
+    (step_value fuel ih_v ih_a ih_o,
+      step_array fuel ih_v ih_a,
+      step_object fuel ih_v ih_o)
+
+pub parse_value_le : (fuel depth : ℕ) → (s r : List ℕ) (sum : JsonSummary)
+    → parse_value fuel depth s ≡ some (sum, r)
+    → SummaryBounded sum (length s - length r) × (length r + 1 ≤ length s)
+parse_value_le fuel = (all_grammar_bounds fuel).0
+
+pub parse_array_rest_le : (fuel d : ℕ) → (acc : JsonSummary) (s r : List ℕ) (sum : JsonSummary) (k : ℕ)
+    → parse_array_rest fuel d acc s ≡ some (sum, r)
+    → SummaryBounded acc k
+    → SummaryBounded sum (k + (length s - length r)) × (length r + 1 ≤ length s)
+parse_array_rest_le fuel = (all_grammar_bounds fuel).1
+
+pub parse_object_rest_le : (fuel d : ℕ) → (acc : JsonSummary) (s r : List ℕ) (sum : JsonSummary) (k : ℕ)
+    → parse_object_rest fuel d acc s ≡ some (sum, r)
+    → SummaryBounded acc k
+    → SummaryBounded sum (k + (length s - length r)) × (length r + 1 ≤ length s)
+parse_object_rest_le fuel = (all_grammar_bounds fuel).2
+
+-- ---- Multi-byte unrolling helper lemmas for fast scalar, SWAR, and AVX2 parsers
+abbrev pub is_plain_ascii : ℕ → Bool
+is_plain_ascii b = ltb b 0x80 && leb 0x20 b && not (eqb b b'"') && not (eqb b b'\\')
+
+pub skip_ws_step4 :
+    (b0 b1 b2 b3 : ℕ) (rest : List ℕ)
+    → is_ws b0 ≡ true
+    → is_ws b1 ≡ true
+    → is_ws b2 ≡ true
+    → is_ws b3 ≡ true
+    → skip_ws (b0 ∷ b1 ∷ b2 ∷ b3 ∷ rest) ≡ skip_ws rest
+skip_ws_step4 _ _ _ _ _ w0 w1 w2 w3 = grind_qf only (w0, w1, w2, w3)
+
+pub skip_digits_step4 :
+    (b0 b1 b2 b3 : ℕ) (rest : List ℕ)
+    → is_digit b0 ≡ true
+    → is_digit b1 ≡ true
+    → is_digit b2 ≡ true
+    → is_digit b3 ≡ true
+    → skip_digits (b0 ∷ b1 ∷ b2 ∷ b3 ∷ rest) ≡ skip_digits rest
+skip_digits_step4 _ _ _ _ _ d0 d1 d2 d3 = grind_qf only (d0, d1, d2, d3)
+
+pub plain_ascii_step_suc :
+    (f acc b : ℕ) (rest : List ℕ)
+    → is_plain_ascii b ≡ true
+    → parse_string_body (suc f) acc (b ∷ rest) ≡ parse_string_body f (acc + 1) rest
+plain_ascii_step_suc _ _ b _ hp =
+    let h_not_q : eqb b b'"' ≡ false = grind_qf only hp in
+    let h_not_b : eqb b b'\\' ≡ false = grind_qf only hp in
+    let h_lt : ltb b 0x80 ≡ true = grind_qf only hp in
+    let h_ge : leb 0x20 b ≡ true = grind_qf only hp in
+    grind_qf only (hp, h_not_q, h_not_b, h_lt, h_ge)
+
+pub plain_ascii_step :
+    (f acc b : ℕ) (rest : List ℕ)
+    → 0 < f
+    → is_plain_ascii b ≡ true
+    → parse_string_body f acc (b ∷ rest) ≡ parse_string_body (f - 1) (acc + 1) rest
+plain_ascii_step zero _ _ _ hpos _ = absurd (omega only hpos)
+plain_ascii_step (suc f0) acc b rest _ hp =
+    let eq_sub : suc f0 - 1 ≡ f0 = omega in
+    let step1 = plain_ascii_step_suc f0 acc b rest hp in
+    let step2 : parse_string_body f0 (acc + 1) rest ≡ parse_string_body (suc f0 - 1) (acc + 1) rest =
+        ap (λ k. parse_string_body k (acc + 1) rest) (sym eq_sub) in
+    step1 ∙ step2
+
+pub plain_ascii_step4 :
+    (f acc b0 b1 b2 b3 : ℕ) (rest : List ℕ)
+    → 4 ≤ f
+    → is_plain_ascii b0 ≡ true
+    → is_plain_ascii b1 ≡ true
+    → is_plain_ascii b2 ≡ true
+    → is_plain_ascii b3 ≡ true
+    → parse_string_body f acc (b0 ∷ b1 ∷ b2 ∷ b3 ∷ rest)
+      ≡ parse_string_body (f - 4) (acc + 4) rest
+plain_ascii_step4 f acc b0 b1 b2 b3 rest h4 p0 p1 p2 p3 =
+    let s0 = plain_ascii_step f acc b0 (b1 ∷ b2 ∷ b3 ∷ rest) (omega only h4) p0 in
+    let s1 = plain_ascii_step (f - 1) (acc + 1) b1 (b2 ∷ b3 ∷ rest) (omega only h4) p1 in
+    let s2 = plain_ascii_step (f - 1 - 1) (acc + 1 + 1) b2 (b3 ∷ rest) (omega only h4) p2 in
+    let s3 = plain_ascii_step (f - 1 - 1 - 1) (acc + 1 + 1 + 1) b3 rest (omega only h4) p3 in
+    let kf : f - 1 - 1 - 1 - 1 ≡ f - 4 = omega in
+    let ka : acc + 1 + 1 + 1 + 1 ≡ acc + 4 = omega in
+    let s4 : parse_string_body (f - 1 - 1 - 1 - 1) (acc + 1 + 1 + 1 + 1) rest
+               ≡ parse_string_body (f - 4) (acc + 4) rest =
+        grind_qf only (kf, ka) in
+    s0 ∙ s1 ∙ s2 ∙ s3 ∙ s4

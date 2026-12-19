@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 5,
+  "id": "rattle-json-ratchets",
+  "repository": "MuncleUscles/rattle-json-ratchets",
+  "branch": "research",
+  "configBranch": "main",
+  "protocol": {
+    "repository": "MuncleUscles/pnp.fun",
+    "commit": "d6da41a8447c3bd14edcb2d1b5a7b816744a504f"
+  },
+  "policy": {
+    "path": ".open-math/open-policy.json",
+    "sha256": "8b58ad7d1e01dcf6f3615d917f6ae9c21585d0a8f70db7c419f67882941c10c8"
+  },
+  "requireLicense": true
+}

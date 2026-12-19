@@ -1,0 +1,85 @@
+{
+  "version": 8,
+  "problem": "rattle-json-ratchets",
+  "repository": "MuncleUscles/rattle-json-ratchets",
+  "branch": "research",
+  "objective": "Build the fastest machine-verified RFC 8259 JSON parser in Anthropic's Rattle + AnTT systems language — proved functional-equivalent to the pinned RFC 8259 specification down to x86-64 Linux ELF bytes — minimizing deterministic Valgrind Cachegrind virtual cycles/KB across twitter.json, citm_catalog.json, and canada.json against Rust serde_json and C++ simdjson; plus a machine-checked capture-the-flag bounty for any closed zero-axiom proof of Prim.⊥ in Anthropic's AnTT kernel.",
+  "toolchain": "lean4:4.36.0",
+  "allowed_axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+  ],
+  "admission": "open",
+  "allowResearchNotes": false,
+  "notes": "Policy v8 equivalence-ratchet-v1 (allowResearchNotes: false): contributions are machine-checked ratchet artifacts verified inside a networkless, read-only linux/amd64 Docker container. rfc8259-json-x86 (rattle-json-v1) compiles and proves Rattle + AnTT source against the immutable Rfc8259.antt spec and Guarantee.antt (refl) with dual-kernel antt-core --kernel both, runs 31 RFC 8259 conformance + runtime corpus-mutation gates, and measures deterministic Valgrind Cachegrind (K=5 - K=1)/4 virtual cycles/KB. Escalating 3-tier numeric stretch awards relative to the prior incumbent record S (zero prose/algorithmic priors): Step (-2%, <= min(floor(0.98*S), S-500)) = 1.0x base merit award; Leap (-6%, <= min(floor(0.94*S), S-500)) = 2.0x merit award; Architectural (-15%, <= min(floor(0.85*S), S-500)) = 4.0x maximum merit award. antt-kernel-false-ctf (antt-false-v1) checks for a closed zero-axiom inhabitant of package.Prim.⊥ under antt report --no-cache (score 1) and antt-core --kernel both (score 2). Pre-Docker <5ms static anti-slop gates block FFI/extern, static state, axioms, holes, macros, tab-dash comment smuggling, homoglyphs, AVX-512 mismatch, and corpus hardcoding.",
+  "mathlib": {
+    "repository": "leanprover-community/mathlib4",
+    "commit": "fc4f59e577feb1a4956671bc04ac18aaaf8cd842"
+  },
+  "libraries": [
+    {
+      "prefix": "EthLib",
+      "repository": "ethereum/EthLib",
+      "commit": "102cfcdca98a8fd0979a0ca5d354147007f1ec96"
+    },
+    {
+      "prefix": "VCVio",
+      "repository": "Verified-zkEVM/VCVio",
+      "commit": "de1c84d6a948a3f7f6b379d94dd4358904188b34"
+    },
+    {
+      "prefix": "QuantumFoundations",
+      "repository": "lean-crypto-foundations/QuantumFoundations",
+      "commit": "5ecbeec205ce3e9e4a5b7cb900c181884856ba19"
+    },
+    {
+      "prefix": "PolyFun",
+      "repository": "Verified-zkEVM/PolyFun",
+      "commit": "7f64d8b21a0e52d5f84b1a9477e9e65e44edf429"
+    },
+    {
+      "prefix": "CompPoly",
+      "repository": "Verified-zkEVM/CompPoly",
+      "commit": "afb9b1363984a70f10e24bd597f6ff40ebc8afbb"
+    },
+    {
+      "prefix": "LeanVM",
+      "repository": "leanEthereum/leanVM",
+      "commit": "ae8153db6b1d4e1baa47e4921bbf64352d99e7f0"
+    },
+    {
+      "prefix": "OptimalOTS",
+      "repository": "leanEthereum/ots.golf-dev",
+      "commit": "8b140a99afa5b3e0bc785ab202c7b0a9c1f7fe7c"
+    },
+    {
+      "prefix": "RiscvZkvm",
+      "repository": "Verified-zkEVM/riscv-zkvm",
+      "commit": "b878729f3e58629819283635240d021b5f6c21ac"
+    }
+  ],
+  "checker": "equivalence-ratchet-v1",
+  "ratchets": [
+    {
+      "id": "rfc8259-json-x86",
+      "metric": "cg_cycles_per_kb",
+      "direction": "minimize",
+      "baseline_value": 34879,
+      "min_step_delta": 500,
+      "hard_bound": 1500,
+      "checker": "rattle-json-v1",
+      "reference_hash": "7ba71df8069b60a139dfd23a3118a3754f0e07f31caf6d5eaa9e148709d3abde"
+    },
+    {
+      "id": "antt-kernel-false-ctf",
+      "metric": "soundness_break",
+      "direction": "maximize",
+      "baseline_value": 0,
+      "min_step_delta": 1,
+      "hard_bound": 2,
+      "checker": "antt-false-v1",
+      "reference_hash": "44f0bab76ccdb4d91441604a9ec99fd102cba72591c553e88fd63f287aa0fc8a"
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "name": "VerifyFalse",
+  "src": "verifier",
+  "mounts": {
+    "Exploit": "exploit",
+    "std": "../../antt/lib",
+    "native": "../../antt/lib/native"
+  },
+  "native-extensions": ["nat"]
+}

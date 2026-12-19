@@ -1,0 +1,9 @@
+"""Bazel module for Rattle JSON Ratchets (`json_spec`, `json_runner`, and `json_candidate` baselines)."""
+
+module(name = "rattle_json_ratchets")
+
+bazel_dep(name = "rattle")
+local_path_override(
+    module_name = "rattle",
+    path = "rattle",
+)

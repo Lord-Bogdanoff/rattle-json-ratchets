@@ -1,0 +1,11 @@
+-- Trusted AnTT Kernel Soundness CTF Verifier.
+-- `package.Prim.⊥` resolves unconditionally to the built-in kernel prelude empty type `Prim.⊥`,
+-- preventing any submission in `Exploit` from spoofing `Empty` or shadowing `Prim` / `⊥`.
+
+from Exploit use boom
+
+abbrev pub Empty : Type 0
+Empty = package.Prim.⊥
+
+pub check_boom : Empty
+check_boom = boom
