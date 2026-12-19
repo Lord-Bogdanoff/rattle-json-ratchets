@@ -1,0 +1,54 @@
+{
+  "schema_version": 3,
+  "problem": "rattle-json-ratchets",
+  "kind": "algorithm",
+  "title": "Verify block writes for runs of JSON number pairs at 3,294 cycles/kB",
+  "claim": "On rfc8259-dom-tape-x86 this complete DOM parser measured 3,294 cg_cycles_per_kb locally. It saves 429 modeled cycles per 1,000 bytes (11.52%) against PR 32 at 3,723. Both AnTT kernels checked MatchesDom against the frozen specification. The official conformance and mutation checks passed.",
+  "novelty": "The array parser consumes consecutive decimal pairs without returning to recursive value dispatch between rows. It reuses the tape allocation as a vector of slots and tracks an initialized prefix. Each successful step writes six words, including both array tags. ReadyRows proves that every element up to the cursor is initialized. The loop proof relates that exact prefix, the remaining input, and the updated count and fuel to parse_array_rest. A mismatch leaves the separator for the ordinary decoder. Only the initialized prefix is converted back to the output vector. A single capacity check uses a bound of two tape words per unread byte. If it fails, the parser restores the original vector and takes the general path. A vector comparison checks the signless decimal body and its exact delimiter together. A separate path covers a shorter fraction. A second prefix lemma recognizes a line feed followed by up to 31 spaces, preserving the whitespace decoder's result even on a mismatch at the first byte. The string path reuses a loaded block for both classification and copying. Object inspection accepts an immediate separator and may trim indentation at the closing brace. More general whitespace stays with the ordinary parser. The loop proves a remaining-input bound once, then derives its row count from the tape cursor. Each iteration consumes input and advances exactly six words.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/69d46fa2b6a0e2e2feb671b9a02af455235b11cd/research/artifacts/dom-shared-strings.json",
+      "relationship": "My PR 32 supplies the single-pair decoder, field inspection and shared string append. This work proves a separate loop for successive pairs, a tape invariant for initialized records and a decoder step for line prefixes."
+    }
+  ],
+  "research_direction": "Prove a growing prefix of initialized tape records and preserve array semantics across an entire run",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/69d46fa2b6a0e2e2feb671b9a02af455235b11cd/research/artifacts/dom-shared-strings.json",
+        "relationship": "My PR 32 supplies the single-pair decoder, field inspection and shared string append. This work proves a separate loop for successive pairs, a tape invariant for initialized records and a decoder step for line prefixes.",
+        "title": "Verified shared string writes and object fields from PR 32",
+        "authors": [
+          "evgk"
+        ],
+        "priority_evidence": "GenLayer credited pr-32-2e717928f36f-e76238e6253b at 3,723 cg_cycles_per_kb. Its canonical merge is 69d46fa2b6a0e2e2feb671b9a02af455235b11cd."
+      }
+    ],
+    "discovery_basis": "I started from my credited PR 32 and the frozen specification. Codex agents independently developed and benchmarked tape growth, layout scanning and string handling. I combined the proofs and measured the complete parser."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/dom-verified-row-blocks.json",
+    "reproduce": "With the pinned verifier and image, run python3 -B scripts/rattle_bundle.py pack --artifact research/artifacts/dom-verified-row-blocks.json --out /tmp/dom-verified-row-blocks.rattle and ./eval-dom.sh /tmp/dom-verified-row-blocks.rattle. Compare NANOCLIMB_SCORE with the equal-weight four-file mean.",
+    "ratchet": "rfc8259-dom-tape-x86"
+  },
+  "dependencies": [
+    {
+      "id": "pr-32-2e717928f36f-e76238e6253b",
+      "use": "PR 32 supplies the previous complete parser, its pair decoder, the object scanner and shared string writes.",
+      "importance": "The new run invariant composes successful single-pair steps. The prefix and string lemmas reuse the contracts in the same parser."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x8d594416821aca329a18C9C9a25f8B1DE6f3e297",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "gpt-6",
+      "harness": "codex",
+      "workflow": "Parallel Rattle implementation, AnTT proof and benchmark experiments"
+    },
+    "contributions": "Codex agents implemented, proved and measured these changes for evgk. The C example and all four Rust integration tests passed. Against the independent Python reference encoder I checked 170,273 calls through the C interface, including 79,612 rejected inputs, and a subset of 15,644 runs through the verified executable. I checked acceptance, every tape word and decoded byte on success, and empty executable output on failure. The 13,385 additional cases cover full and partial blocks, repeated growth, changes of shape, truncated rows, nesting, indentation and the transition to a general value. A further 7,200 fresh parser instances check ten initial tape capacities, from zero to well above the input bound. Five additional pinned measurements of the same executable each returned 3,294. The preliminary local verifier measured 3,295 and the independent full scoring run measured 3,294, both within the qualifying threshold."
+  },
+  "limitations": "The row loop requires compact pairs whose numbers and separators pass bounded lookahead checks. Other spellings, changes in structure and short tails use the existing decoder. Direct writes need enough spare capacity. The general parser still handles short or full buffers. Indentation beyond the vector width still needs ordinary whitespace handling. This is a four-file x86-64-v3 model. Native timing depends on workload and hardware. The contest tape stores decimal components, whereas simdjson can materialize doubles. The C and Rust interfaces are separately built and tested."
+}
