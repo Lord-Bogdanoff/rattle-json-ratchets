@@ -1,0 +1,67 @@
+name: Publish prebuilt FFI library
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - research
+    paths:
+      - 'research/artifacts/**'
+
+permissions:
+  contents: write
+  packages: read
+
+concurrency:
+  group: publish-ffi-lib
+  cancel-in-progress: true
+
+jobs:
+  publish-x86_64-linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository (main FFI harness)
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ github.event_name == 'push' && 'main' || github.ref_name }}
+          fetch-depth: 1
+
+      - name: Fetch latest credited research frontier history
+        run: |
+          git fetch --depth=100 origin research:refs/remotes/origin/research || true
+
+      - name: Authenticate with GHCR for pinned Rattle toolchain image
+        run: |
+          echo "${{ github.token }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin || true
+
+      - name: Build librattle_json.so from latest verified frontier
+        run: ./scripts/build_ffi_lib.sh --latest
+
+      - name: Verify built librattle_json.so against Rust DOM and serde corpus suite
+        run: cargo test --manifest-path crates/rattle-json-rs/Cargo.toml --release
+
+      - name: Package release asset and SHA-256 checksum
+        run: |
+          mkdir -p dist
+          cp build/lib/librattle_json.so dist/librattle_json-x86_64-linux.so
+          chmod 0755 dist/librattle_json-x86_64-linux.so
+          (
+            cd dist
+            sha256sum librattle_json-x86_64-linux.so > librattle_json-x86_64-linux.so.sha256
+            sha256sum -c librattle_json-x86_64-linux.so.sha256
+          )
+
+      - name: Upload rolling ffi-latest GitHub Release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh release view ffi-latest >/dev/null 2>&1; then
+            gh release create ffi-latest \
+              --target main \
+              --title "Prebuilt librattle_json FFI (rolling latest)" \
+              --notes "Rolling x86-64 Linux (x86-64-v3 AVX2) prebuilt librattle_json.so compiled from the latest AnTT/Rattle-verified DOM Tape parser frontier."
+          fi
+          gh release upload ffi-latest \
+            dist/librattle_json-x86_64-linux.so \
+            dist/librattle_json-x86_64-linux.so.sha256 \
+            --clobber

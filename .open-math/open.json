@@ -6,11 +6,11 @@
   "configBranch": "main",
   "protocol": {
     "repository": "MuncleUscles/pnp.fun",
-    "commit": "4d8916ad5c9fe1380514749e3148013db2aa4522"
+    "commit": "f009bc78a9c7057963bb842320301bd923b2a112"
   },
   "policy": {
     "path": ".open-math/open-policy.json",
-    "sha256": "3dd19d31530cfed5c15eaf2ebf2afba0774413571a296dd5b8da45515214b5dd"
+    "sha256": "657193b8ffe208b1b033869e3f283dc54f4b658ddd79533e97d6f53a559a337c"
   },
   "requireLicense": true
 }
