@@ -1,0 +1,58 @@
+{
+  "schema_version": 3,
+  "problem": "rattle-json-ratchets",
+  "kind": "algorithm",
+  "title": "Verify four-row decimal scans and fused JSON member parsing at 1,444 cycles/kB",
+  "claim": "Local evaluation of rfc8259-json-x86 measured 1,444 cg_cycles_per_kb, down 455 (23.96%) from 1,899 in PR 9. The scanner can consume up to four decimal pairs at once, retaining every complete row before a mismatch. It also combines indentation, key and separator checks and resumes ASCII runs after an escape or a multibyte character. Both AnTT kernels checked the unchanged MatchesSummary guarantee against the frozen RFC 8259 specification. Conformance and mutation tests passed locally. The same code measured 1,444 on rfc8259-json-x86-v2, 123 cycles per 1,000 bytes (7.85%) below the Stage 2 record of 1,567 from PR 16.",
+  "novelty": "The new RowBound lemma proves that one successful decimal pair consumes at most 63 bytes. With 252 bytes available and sufficient fuel, the loop can try four pairs under one initial bound. If the third row changes format, for example, the loop counts the first four numbers and resumes at the third row. The proof relates each partial batch to the same remaining input and summary as the reference. A separate key lemma carries the decoded length directly into the member accumulator. String scanning uses a 32-bit stop mask whose trailing-zero count is exactly 32 when the entire block is plain ASCII. Nested arrays of records can now take the first field path while later fields use smaller scalar and empty-container checks.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/621c751dad015cefb10c2776d54683a07eb4e018/research/artifacts/json-verified-templates.json",
+      "relationship": "PR 9 introduced the decimal templates, repeated-record checks and UTF-8 runs. This version proves a bound on each consumed row, composes partial batches, and extends the parent parser with fused member and resumable string scans."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/pull/16",
+      "relationship": "Stage 2 benchmark comparison only. This implementation and proof were published in PR 10 before PR 16 and derive directly from PR 9."
+    }
+  ],
+  "research_direction": "Prove bounds for partial SIMD batches and carry exact suffixes across simplified object and string scans",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/621c751dad015cefb10c2776d54683a07eb4e018/research/artifacts/json-verified-templates.json",
+        "relationship": "PR 9 introduced the decimal templates, repeated-record checks and UTF-8 runs. This version proves a bound on each consumed row, composes partial batches, and extends the parent parser with fused member and resumable string scans.",
+        "title": "Credited parser and AnTT proofs from PR 9",
+        "authors": [
+          "evgk"
+        ],
+        "priority_evidence": "GenLayer credited pr-9-7bca8fa64f0b-08508cd9783c at 1,899 cg_cycles_per_kb. The parent artifact is in canonical merge 621c751dad015cefb10c2776d54683a07eb4e018."
+      }
+    ],
+    "discovery_basis": "The work starts from the credited parser code, the fixed specification, the language references and numeric measurements. The comparison is limited to this implementation and the pinned corpus. The implementation and proofs are unchanged from the initial PR 10 commit 9cf5ab77a3a0ff65275b0004be91ec253b2446cf. That commit was measured but never credited on Stage 1."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/json-batched-scans.json",
+    "reproduce": "With the pinned verifier and image, put the artifact at research/artifacts/json-batched-scans.json in the arena. Run python3 -B scripts/rattle_bundle.py pack --artifact research/artifacts/json-batched-scans.json --out /tmp/json-batched-scans.rattle then ./eval.sh /tmp/json-batched-scans.rattle. Compare NANOCLIMB_SCORE and the three per-file measurements to PR 9.",
+    "ratchet": "rfc8259-json-x86-v2"
+  },
+  "dependencies": [
+    {
+      "id": "pr-9-7bca8fa64f0b-08508cd9783c",
+      "use": "The template scanner, exact suffix contracts, reference fallback and record comparison proofs from PR 9 form the starting implementation.",
+      "importance": "The batch proof composes the parent parser's single-row result with a new consumption bound. The object path relies on the existing record series and the same summary definitions."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x8d594416821aca329a18C9C9a25f8B1DE6f3e297",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "gpt-6",
+      "harness": "codex",
+      "workflow": "Parallel Rattle and AnTT implementation, proof and benchmark experiments"
+    },
+    "contributions": "Codex agents implemented and proved the batch, key, string and field changes for evgk. They combined independently measured variants and compared the final executable with PR 9 in 16,664 additional test executions."
+  },
+  "limitations": "Each fast path checks its input. Other layouts can revisit a prefix through the general parser. The improvement measures modeled cycles on the pinned x86-64-v3 corpus. Wall-clock speed depends on the data and host."
+}
