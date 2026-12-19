@@ -1,0 +1,58 @@
+{
+  "schema_version": 3,
+  "problem": "rattle-json-ratchets",
+  "kind": "algorithm",
+  "title": "Verify block decoding for decimal, UTF-8 and member scans at 6,532 cycles/kB",
+  "claim": "On rfc8259-dom-tape-x86 this complete DOM parser measured 6,532 cg_cycles_per_kb locally. It saves 3,588 cycles per 1,000 bytes (35.45%) against PR 24 at 10,120 and 41.27% against the direct parent in PR 21. Both AnTT kernels checked MatchesDom against the frozen specification. The official conformance and mutation checks passed.",
+  "novelty": "A 16-lane mask validates fourteen fractional digits. Two reductions weight the first eight and last six positions, ignoring the overlap, and compensate for ASCII once. Guards prove the accumulator, decimal exponent and optional fifteenth digit stay within the reference bounds. A successful decimal block can return both tape words and the exact suffix when it sees fourteen or fifteen fractional digits followed by a non-digit other than an exponent marker. Integer runs reuse the eight-digit reduction, with a separate direct return for integers without a fraction or exponent. A separate proof turns the first failing UTF-8 lane into a count of complete three-byte characters. It advances the input by bytes and decreases the recursion budget by code points. A full-width store only exposes the validated prefix through the logical vector length. The object path fuses indentation, key and separator checks and writes pairs of tape words together. A second mask stops on a quote or any smaller byte, a backslash or a non-ASCII byte. This lets short keys use a single signed comparison and one escape check. Strings and empty arrays can finish without recursing through the general value parser.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/4ce42e06227cb9c81e8b7cc27c4c0855c5702e33/research/artifacts/dom-frac5-utf8.json",
+      "relationship": "PR 21 supplies the verified tape layout, reference fallbacks, scalar child parser, fractional-digit loop and initial SIMD scans. The new work builds on these contracts and preserves their exact wire format."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/pull/24",
+      "relationship": "Numeric comparison with the 10,120 credited score. The implementation is based on PR 21."
+    }
+  ],
+  "research_direction": "Prove exact DOM tape and string-buffer effects for multi-digit reductions, variable UTF-8 runs and fused member scans",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/4ce42e06227cb9c81e8b7cc27c4c0855c5702e33/research/artifacts/dom-frac5-utf8.json",
+        "relationship": "PR 21 supplies the verified tape layout, reference fallbacks, scalar child parser, fractional-digit loop and initial SIMD scans. The new work builds on these contracts and preserves their exact wire format.",
+        "title": "DOM parser implementation and proofs from PR 21",
+        "authors": [
+          "keyneszeng"
+        ],
+        "priority_evidence": "GenLayer credited pr-21-f2a2202caf58-19eeb38767e6 at 11,122 cg_cycles_per_kb. Its canonical merge is 4ce42e06227cb9c81e8b7cc27c4c0855c5702e33."
+      }
+    ],
+    "discovery_basis": "Started from the credited PR 21 code and proof, the immutable specification and measured per-file results. Codex agents tested independent numeric, string and object paths and rechecked the combination as a single parser. Benchmark comparisons are limited to the pinned corpus and score model."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/dom-verified-blocks.json",
+    "reproduce": "With the pinned verifier and image, run python3 -B scripts/rattle_bundle.py pack --artifact research/artifacts/dom-verified-blocks.json --out /tmp/dom-verified-blocks.rattle and ./eval-dom.sh /tmp/dom-verified-blocks.rattle. Compare NANOCLIMB_SCORE with the equal-weight four-file mean.",
+    "ratchet": "rfc8259-dom-tape-x86"
+  },
+  "dependencies": [
+    {
+      "id": "pr-21-f2a2202caf58-19eeb38767e6",
+      "use": "PR 21 provides the starting Rattle parser and AnTT proofs, including the fractional scanner, DOM output contracts and scalar dispatch.",
+      "importance": "The new reductions return the same suffix and numeric state to the parent scanner. The string and object proofs compose with the parent parser's fallback and container invariants."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x8d594416821aca329a18C9C9a25f8B1DE6f3e297",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "gpt-6",
+      "harness": "codex",
+      "workflow": "Parallel Rattle implementation, AnTT proof and benchmark experiments"
+    },
+    "contributions": "Codex agents implemented, proved and measured the new block scans and tape writes for evgk. The Rust wrapper passed all four integration tests, and the C example passed. Using the independent Python encoder, I checked the C interface on 9,890 inputs and ran the verified executable directly on a subset of 590. Valid inputs matched the entire tape and string buffer byte for byte. Invalid inputs were rejected."
+  },
+  "limitations": "The score uses the pinned x86-64-v3 Cachegrind model and equal corpus weights. Native throughput varies with hardware and input. Numbers outside the proved fast range, exceptional UTF-8 sequences and other member layouts use the general parser. The wrapper tests exercise a separate FFI build. The proof applies to the checked parser and runner."
+}
