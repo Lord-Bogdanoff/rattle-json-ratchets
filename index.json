@@ -13,7 +13,7 @@
       "evidenceKind": "ratchet",
       "verification": "verified",
       "title": "Verify six-pair numeric scans and wider integer slots at 1,247 cycles/kB",
-      "status": "submitted",
+      "status": "provisional",
       "points": "0",
       "impact": null,
       "dependencies": [
@@ -21,7 +21,7 @@
       ],
       "report": "reports/pr-34-1cae1f00a69c-b3a41f8565fd.json",
       "run": "https://github.com/MuncleUscles/rattle-json-ratchets/actions/runs/50515552253",
-      "updatedAt": "2026-12-19T17:29:24.573Z",
+      "updatedAt": "2026-12-19T17:29:27.598Z",
       "commentId": 7871415344,
       "githubAuthorId": 20395316,
       "prCreatedAt": "2026-12-19T17:20:51Z",
