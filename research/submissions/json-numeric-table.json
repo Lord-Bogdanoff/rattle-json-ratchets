@@ -1,0 +1,54 @@
+{
+  "schema_version": 3,
+  "problem": "rattle-json-ratchets",
+  "kind": "algorithm",
+  "title": "Count nested numeric arrays in one pass with a verified row invariant",
+  "claim": "The local rattle-json-v1 verifier measured 4,573 cg_cycles_per_kb on rfc8259-json-x86, a reduction of 910 (16.60%) relative to the credited 5,483 in PR 4. The per-file changes were twitter.json from 8,673 to 8,583, citm_catalog.json from 4,659 to 4,714, canada.json from 5,219 to 3,340. The new loop summarizes an entire compact array of numeric rows using two counts, even when the rows differ in length. The unchanged parse_json contract proves MatchesSummary against the frozen RFC 8259 parser. Both AnTT kernels, conformance tests and corpus mutations passed locally.",
+  "novelty": "The earlier scanner returned one seven-field summary per numeric row. Its caller still merged each row and dispatched the next child through the general parser. The outer loop uses a single slice pattern to check the separator, row opener and availability of the next byte. It carries the number count and derives the number of arrays from consumed fuel, including the enclosing array. It builds one summary on closure. A bound on the consumed prefix prevents count overflow. The loop invariant equates parsing the original value with finishing the unconsumed suffix under that summary, depth and fuel. Inside each row, the number parser consumes a comma or closing bracket and returns a Boolean and the suffix after it. A separate proof reconstructs the reference number suffix from that flag and suffix. This lets the loop act on the delimiter directly.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/a4df14605ea839e54983f0eaca568d8562aaf590/research/artifacts/json-simd-runs.json",
+      "relationship": "PR 4 supplies the verified single-row parser, digit scans and scalar fallback. This extends its row invariant to an outer array while changing how each numeric separator is represented."
+    }
+  ],
+  "research_direction": "Fuse nested array traversal and delimiter consumption into a counted table parser",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/a4df14605ea839e54983f0eaca568d8562aaf590/research/artifacts/json-simd-runs.json",
+        "title": "Credited Rattle parser and AnTT proofs from PR 4",
+        "authors": [
+          "evgk"
+        ],
+        "relationship": "PR 4 supplies the verified single-row parser, digit scans and scalar fallback. This extends its row invariant to an outer array while changing how each numeric separator is represented.",
+        "priority_evidence": "The canonical research tree at a4df14605ea839e54983f0eaca568d8562aaf590 contains the parent artifact. GenLayer recorded pr-4-a80ec47195de-84dfd776b15d at 5,483 cg_cycles_per_kb."
+      }
+    ],
+    "discovery_basis": "The agents used the credited parser code, frozen specification, Rattle and AnTT language references and quantitative measurements. The comparison is local to this code lineage and the pinned benchmark. It makes no global priority claim."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/json-numeric-table.json",
+    "reproduce": "In the arena checkout with the pinned verifier and image, place the artifact at research/artifacts/json-numeric-table.json. Run python3 -B scripts/rattle_bundle.py pack --artifact research/artifacts/json-numeric-table.json --out /tmp/json-numeric-table.rattle then ./eval.sh /tmp/json-numeric-table.rattle. Compare NANOCLIMB_SCORE and per-file cg_cycles_per_kb with the parent evaluated in the same environment.",
+    "ratchet": "rfc8259-json-x86"
+  },
+  "dependencies": [
+    {
+      "id": "pr-4-a80ec47195de-84dfd776b15d",
+      "use": "Reused the complete credited Rattle parser as the parent, including SIMD digit recognition, child dispatch and the array-rest equivalence for a single vector.",
+      "importance": "The row result and suffix are the induction step for the new table proof. The existing recursive parser handles cases outside that proof's success condition."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x8d594416821aca329a18C9C9a25f8B1DE6f3e297",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "gpt-6",
+      "harness": "codex",
+      "workflow": "Parallel Rattle and AnTT implementation, proof and benchmark experiments"
+    },
+    "contributions": "Codex agents implemented the counted table loop, the delimiter-carrying row parser, and the AnTT invariants and proofs. They measured the cost of materializing intermediate summaries, compared several row parsers and verified the complete artifact for evgk."
+  },
+  "limitations": "The table path applies to nested compact arrays with nonempty numeric rows. Empty rows, exponent notation, internal whitespace or mixed contents use the general grammar. A late mismatch can cause the parser to revisit the scanned prefix. The score applies to the pinned x86-64-v3 Cachegrind model. It remains 3,073 above the 1,500 hard bound."
+}
