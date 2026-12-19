@@ -13,19 +13,25 @@
       "evidenceKind": "ratchet",
       "verification": "verified",
       "title": "Parse numeric children directly and scan spaces and digits in groups",
-      "status": "provisional",
-      "points": "0",
+      "status": "credited",
+      "points": "475",
+      "awardBudget": "475",
+      "initialPaid": "380",
+      "impactReserve": "95",
+      "reserveReturned": "95",
+      "reserveSettled": true,
       "impact": null,
       "dependencies": [
         "pr-1-e8862f213587-4233b183a20d"
       ],
       "report": "reports/pr-2-d2f4d05e7745-cc7eb5b0e0c1.json",
       "run": "https://github.com/MuncleUscles/rattle-json-ratchets/actions/runs/50458119465",
-      "updatedAt": "2026-12-19T07:17:57.848Z",
+      "updatedAt": "2026-12-19T07:18:00.449Z",
       "commentId": 7862872858,
       "githubAuthorId": 2372232,
       "prCreatedAt": "2026-12-19T07:05:35Z",
-      "needsResume": true
+      "needsResume": true,
+      "decidedAt": "2026-12-19T07:18:00.449Z"
     },
     {
       "id": "pr-1-e8862f213587-4233b183a20d",
