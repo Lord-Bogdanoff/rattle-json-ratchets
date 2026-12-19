@@ -13,8 +13,13 @@
       "evidenceKind": "ratchet",
       "verification": "verified",
       "title": "Verify variable UTF-8 runs and object key prefixes in Stage 2",
-      "status": "provisional",
-      "points": "0",
+      "status": "credited",
+      "points": "150",
+      "awardBudget": "150",
+      "initialPaid": "120",
+      "impactReserve": "30",
+      "reserveReturned": "30",
+      "reserveSettled": true,
       "impact": null,
       "dependencies": [
         "pr-10-e9bc5bc30870-e396fb51789d",
@@ -22,11 +27,12 @@
       ],
       "report": "reports/pr-29-8c42249383b3-ae98b536aa4a.json",
       "run": "https://github.com/MuncleUscles/rattle-json-ratchets/actions/runs/50500978040",
-      "updatedAt": "2026-12-19T16:08:24.445Z",
+      "updatedAt": "2026-12-19T16:08:27.569Z",
       "commentId": 7870062233,
       "githubAuthorId": 2372232,
       "prCreatedAt": "2026-12-19T15:51:59Z",
-      "needsResume": true
+      "needsResume": true,
+      "decidedAt": "2026-12-19T16:08:27.569Z"
     },
     {
       "id": "pr-28-122f668fc3d5-609e80a9631a",
