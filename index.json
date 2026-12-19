@@ -13,17 +13,19 @@
       "evidenceKind": "ratchet",
       "verification": "verified",
       "title": "DOM Tape: 10-digit fractional chunks and inlined string/whitespace helpers (10,816 cycles/KiB)",
-      "status": "provisional",
+      "status": "rejected",
       "points": "0",
       "impact": null,
       "dependencies": [],
       "report": "reports/pr-22-50bae0392284-1c897abdfca2.json",
       "run": "https://github.com/MuncleUscles/rattle-json-ratchets/actions/runs/50500978040",
-      "updatedAt": "2026-12-19T14:58:51.395Z",
+      "updatedAt": "2026-12-19T14:58:54.621Z",
       "commentId": 7869087715,
       "githubAuthorId": 35763152,
       "prCreatedAt": "2026-12-19T14:45:50Z",
-      "needsResume": true
+      "failureKind": "jury-rejection",
+      "needsResume": true,
+      "decidedAt": "2026-12-19T14:58:54.621Z"
     },
     {
       "id": "pr-21-f2a2202caf58-19eeb38767e6",
