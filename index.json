@@ -13,8 +13,13 @@
       "evidenceKind": "ratchet",
       "verification": "verified",
       "title": "Verify and copy complete UTF-8 runs into the DOM string buffer",
-      "status": "provisional",
-      "points": "0",
+      "status": "credited",
+      "points": "475",
+      "awardBudget": "475",
+      "initialPaid": "380",
+      "impactReserve": "95",
+      "reserveReturned": "95",
+      "reserveSettled": true,
       "impact": null,
       "dependencies": [
         "pr-24-a522b79f249a-fb3c4879d7f7",
@@ -23,11 +28,12 @@
       ],
       "report": "reports/pr-25-e89bf8fbfd0f-6a74fd25e40f.json",
       "run": "https://github.com/MuncleUscles/rattle-json-ratchets/actions/runs/50500978040",
-      "updatedAt": "2026-12-19T15:29:16.830Z",
+      "updatedAt": "2026-12-19T15:29:20.741Z",
       "commentId": 7869523684,
       "githubAuthorId": 2372232,
       "prCreatedAt": "2026-12-19T15:14:59Z",
-      "needsResume": true
+      "needsResume": true,
+      "decidedAt": "2026-12-19T15:29:20.741Z"
     },
     {
       "id": "pr-10-e9bc5bc30870-e396fb51789d",
