@@ -5,6 +5,8 @@ use std::ffi::c_void;
 use std::fmt;
 use std::slice;
 
+mod eisel_lemire;
+
 pub const TAG_SHIFT: u32 = 56;
 pub const PAYLOAD_MASK: u64 = 0x00ff_ffff_ffff_ffff;
 
@@ -143,6 +145,15 @@ impl<'a> DomDoc<'a> {
             DomNode { doc: *self, idx: None }
         } else {
             DomNode { doc: *self, idx: Some(0) }
+        }
+    }
+
+    #[inline]
+    pub fn node_at(&self, idx: usize) -> DomNode<'a> {
+        if idx < self.tape.len() {
+            DomNode { doc: *self, idx: Some(idx) }
+        } else {
+            DomNode { doc: *self, idx: None }
         }
     }
 
@@ -299,6 +310,10 @@ impl<'a> DomNode<'a> {
 
     #[inline]
     pub fn as_f64(&self) -> Option<f64> {
+        let (neg, mant, exp10) = self.as_decimal()?;
+        if let Some(fast) = eisel_lemire::try_fast_decimal_to_f64(neg, mant, exp10) {
+            return Some(fast);
+        }
         let i = self.idx?;
         let mut out: f64 = 0.0;
         let rc = unsafe { rattle_dom_as_f64(self.doc.raw_parser, i, &mut out) };

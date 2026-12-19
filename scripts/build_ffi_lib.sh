@@ -7,23 +7,67 @@
 #   - Local `RATCHET_BIN` (`rattle`) + `RATCHET_PREBUILT` (`prebuilt/`).
 #
 # Usage:
-#   ./scripts/build_ffi_lib.sh [candidate/dom_parser.rattle]
+#   ./scripts/build_ffi_lib.sh                         # Builds latest credited rfc8259-dom-tape-x86 parser on origin/research (falls back to candidate/dom_parser.rattle)
+#   ./scripts/build_ffi_lib.sh --starter               # Builds candidate/dom_parser.rattle
+#   ./scripts/build_ffi_lib.sh [path/to/parser.rattle] # Builds an explicit .rattle bundle, artifact .json, or crate directory
 set -euo pipefail
 
 DOM_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
-CAND_RATTLE="${1:-$DOM_ROOT/candidate/dom_parser.rattle}"
+ARG_CAND="${1:-}"
 OUT_LIB_DIR="$DOM_ROOT/build/lib"
 WORK="$DOM_ROOT/build/ffi"
 THREADS="${RATTLE_THREADS:-4}"
+PROCESSOR="${RATTLE_PROCESSOR:-x86-64-v3}"
 DOCKER_IMAGE="${RATCHET_V1_IMAGE:-ghcr.io/muncleuscles/rattle-json-ratchet-v1@sha256:127f8c814a0c3c9563d1e4bef9bd3ecaac23a545c4eff61a23424d64c1d25b43}"
 
 mkdir -p "$OUT_LIB_DIR" "$WORK/cand"
 
-# Extract `src/lib.rt` from the `.rattle` bundle (or accept a directory directly)
-if [[ -d "$CAND_RATTLE" ]]; then
-  cp -f "$CAND_RATTLE/src/lib.rt" "$WORK/cand/lib.rt"
-else
-  python3 -B - "$DOM_ROOT/scripts/rattle_bundle.py" "$CAND_RATTLE" "$WORK/cand/lib.rt" <<'PY'
+resolve_latest_research_dom() {
+  if ! git -C "$DOM_ROOT" rev-parse --verify -q origin/research >/dev/null 2>&1; then
+    git -C "$DOM_ROOT" fetch -q origin research >/dev/null 2>&1 || true
+  fi
+  if ! git -C "$DOM_ROOT" rev-parse --verify -q origin/research >/dev/null 2>&1; then
+    return 1
+  fi
+  python3 -B - "$DOM_ROOT" "$WORK/cand/lib.rt" <<'PY'
+import json, subprocess, sys
+from pathlib import Path
+
+repo = sys.argv[1]
+out_path = Path(sys.argv[2])
+commits = subprocess.check_output(
+    ["git", "-C", repo, "log", "origin/research", "-n", "40", "--format=%H", "--", "research/artifacts"],
+    text=True,
+).splitlines()
+for sha in commits:
+    files = subprocess.check_output(
+        ["git", "-C", repo, "diff-tree", "--no-commit-id", "--name-only", "-r", "-m", sha, "--", "research/artifacts"],
+        text=True,
+    ).splitlines()
+    for rel in files:
+        if not rel.endswith(".json"):
+            continue
+        try:
+            raw = subprocess.check_output(["git", "-C", repo, "show", f"origin/research:{rel}"], text=True)
+            art = json.loads(raw)
+        except Exception:
+            continue
+        if art.get("target") == "rfc8259-dom-tape-x86" and isinstance(art.get("source"), str):
+            out_path.write_text(art["source"], encoding="utf-8")
+            print(f"origin/research:{rel}")
+            sys.exit(0)
+sys.exit(1)
+PY
+}
+
+# Extract `src/lib.rt` from the latest credited research artifact, `.rattle` bundle, `.json` artifact, or directory
+if [[ -z "$ARG_CAND" || "$ARG_CAND" == "--latest" ]]; then
+  if LATEST_REF="$(resolve_latest_research_dom)"; then
+    echo "=== Building librattle_json.so from latest credited frontier ($LATEST_REF, --processor $PROCESSOR) ==="
+  else
+    CAND_RATTLE="$DOM_ROOT/candidate/dom_parser.rattle"
+    echo "=== Building librattle_json.so from starter ($CAND_RATTLE, --processor $PROCESSOR) ==="
+    python3 -B - "$DOM_ROOT/scripts/rattle_bundle.py" "$CAND_RATTLE" "$WORK/cand/lib.rt" <<'PY'
 import importlib.util, sys
 from pathlib import Path
 spec = importlib.util.spec_from_file_location("rb", sys.argv[1])
@@ -32,6 +76,34 @@ spec.loader.exec_module(rb)
 art = rb.unpack_rattle_text(Path(sys.argv[2]).read_text(encoding="utf-8"), target="rfc8259-dom-tape-x86")
 Path(sys.argv[3]).write_text(art["source"], encoding="utf-8")
 PY
+  fi
+else
+  if [[ "$ARG_CAND" == "--starter" ]]; then
+    CAND_RATTLE="$DOM_ROOT/candidate/dom_parser.rattle"
+  else
+    CAND_RATTLE="$ARG_CAND"
+  fi
+  echo "=== Building librattle_json.so from $CAND_RATTLE (--processor $PROCESSOR) ==="
+  if [[ -d "$CAND_RATTLE" ]]; then
+    cp -f "$CAND_RATTLE/src/lib.rt" "$WORK/cand/lib.rt"
+  elif [[ "$CAND_RATTLE" == *.json ]]; then
+    python3 -B - "$CAND_RATTLE" "$WORK/cand/lib.rt" <<'PY'
+import json, sys
+from pathlib import Path
+art = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+Path(sys.argv[2]).write_text(art["source"], encoding="utf-8")
+PY
+  else
+    python3 -B - "$DOM_ROOT/scripts/rattle_bundle.py" "$CAND_RATTLE" "$WORK/cand/lib.rt" <<'PY'
+import importlib.util, sys
+from pathlib import Path
+spec = importlib.util.spec_from_file_location("rb", sys.argv[1])
+rb = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(rb)
+art = rb.unpack_rattle_text(Path(sys.argv[2]).read_text(encoding="utf-8"), target="rfc8259-dom-tape-x86")
+Path(sys.argv[3]).write_text(art["source"], encoding="utf-8")
+PY
+  fi
 fi
 
 if [[ -n "${RATCHET_BIN:-}" && -x "${RATCHET_BIN}" && -d "${RATCHET_PREBUILT:-$DOM_ROOT/prebuilt}" ]]; then
@@ -57,7 +129,7 @@ if [[ -n "${RATCHET_BIN:-}" && -x "${RATCHET_BIN}" && -d "${RATCHET_PREBUILT:-$D
     --codegen-interface "$PREBUILT/crates/core.codegen-interface" --codegen-interface "$PREBUILT/crates/std.codegen-interface" --codegen-interface "$PREBUILT/crates/json_dom_spec.codegen-interface" --codegen-interface "$WORK/json_dom_candidate.rtc" \
     "$DOM_ROOT/ffi/rattle_json_ffi/src/lib.rt"
 
-  "$RATTLE" object --crate-name rattle_json_ffi --threads "$THREADS" -O3 --whole-program \
+  "$RATTLE" object --crate-name rattle_json_ffi --threads "$THREADS" -O3 --whole-program --processor "$PROCESSOR" \
     --output "$WORK/rattle_json_ffi.program.rts" "$WORK/rattle_json_ffi.rtb" \
     "$PREBUILT/crates/core.bodies" "$PREBUILT/crates/os.bodies" "$PREBUILT/crates/access.bodies" \
     "$PREBUILT/crates/heap.bodies" "$PREBUILT/crates/global.bodies" "$PREBUILT/crates/alloc.bodies" \
@@ -95,7 +167,7 @@ else
         --interface \"\$P/crates/core.interface\" --interface \"\$P/crates/std.interface\" --interface \"\$P/crates/json_dom_spec.interface\" --interface \"\$W/json_dom_candidate.rti\" \
         --codegen-interface \"\$P/crates/core.codegen-interface\" --codegen-interface \"\$P/crates/std.codegen-interface\" --codegen-interface \"\$P/crates/json_dom_spec.codegen-interface\" --codegen-interface \"\$W/json_dom_candidate.rtc\" \
         /work/ffi/rattle_json_ffi/src/lib.rt
-      \"\$R\" object --crate-name rattle_json_ffi --threads $THREADS -O3 --whole-program \
+      \"\$R\" object --crate-name rattle_json_ffi --threads $THREADS -O3 --whole-program --processor $PROCESSOR \
         --output \"\$W/rattle_json_ffi.program.rts\" \"\$W/rattle_json_ffi.rtb\" \
         \"\$P/crates/core.bodies\" \"\$P/crates/os.bodies\" \"\$P/crates/access.bodies\" \
         \"\$P/crates/heap.bodies\" \"\$P/crates/global.bodies\" \"\$P/crates/alloc.bodies\" \
