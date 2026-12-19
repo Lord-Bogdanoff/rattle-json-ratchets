@@ -13,8 +13,13 @@
       "evidenceKind": "ratchet",
       "verification": "verified",
       "title": "Verify two-block UTF-8 scans and escaped string spans in Stage 2",
-      "status": "provisional",
-      "points": "0",
+      "status": "credited",
+      "points": "150",
+      "awardBudget": "150",
+      "initialPaid": "120",
+      "impactReserve": "30",
+      "reserveReturned": "30",
+      "reserveSettled": true,
       "impact": null,
       "dependencies": [
         "pr-37-4c14359d0e89-c45b19c603e9",
@@ -22,11 +27,12 @@
       ],
       "report": "reports/pr-38-8392379b80ca-30c24916fab1.json",
       "run": "https://github.com/MuncleUscles/rattle-json-ratchets/actions/runs/50521500671",
-      "updatedAt": "2026-12-19T18:57:27.982Z",
+      "updatedAt": "2026-12-19T18:57:31.680Z",
       "commentId": 7872733103,
       "githubAuthorId": 2372232,
       "prCreatedAt": "2026-12-19T18:44:01Z",
-      "needsResume": true
+      "needsResume": true,
+      "decidedAt": "2026-12-19T18:57:31.680Z"
     },
     {
       "id": "pr-37-4c14359d0e89-c45b19c603e9",
