@@ -1,0 +1,106 @@
+{
+  "schema_version": 3,
+  "problem": "rattle-json-ratchets",
+  "kind": "algorithm",
+  "title": "Verify direct object member dispatch for Stage 2 JSON summaries",
+  "claim": "The Stage 2 summary parser preserves the specified result and unconsumed suffix for its parsing steps. The pinned isolated evaluator measured 1158 cg_cycles_per_kb against the credited 1185, a reduction of 27.",
+  "novelty": "A member with a known key now either updates the accumulator directly or enters the general grammar without repeating the child probes. A shared unsigned scanner turns the existing vector slot recognizer into a complete parse_int implementation with a scalar fallback. It serves the field, series and numeric leaf paths. Four-byte literal checks consume the fifth byte only for false. A separate child string path proves where to resume after one ASCII block. The XOR predicates are proved against the summary decoder, including the narrower key alphabet and its fallback. In local comparisons, retaining the child dispatch after the member probes measured 1168. Direct fallback with bytewise empty-container tests measured 1159, and testing both empty containers as packed words measured 1158.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/8392379b80ca11e1c84e3d193a6c95b0a3855a5e/research/artifacts/json-utf8-string-spans.json",
+      "relationship": "I extended the verified Stage 2 parser from PR 38. I retained the summary representation, UTF-8 decoder, record and table scans, recursive grammar and existing loop invariants."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/191d8ac71999097286574a62abbaf8091b12f999/research/artifacts/json-variable-record-slots.json",
+      "relationship": "The slot_width recognizer from this parser is already part of PR 38. I reused its positive integer contract to implement a general unsigned scan with a scalar fallback."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/38e4f4ff9a3aea11154fd34c7c4f65d4823769f9/research/artifacts/dom-verified-object-runs.json",
+      "relationship": "I adapted the DOM implementation's four-byte literal checks and XOR byte classification for strings and keys to Stage 2 summary and suffix results."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/5811260e19aedd77eddacde0b8b5374d5a659f13/research/artifacts/dom-paired-decimal-slots.json",
+      "relationship": "I adapted the packed two-byte empty array comparison in parse_field to check both empty containers in the summary accumulator."
+    }
+  ],
+  "research_direction": "Use the current parsing context to avoid retrying scalar probes on the way to the general grammar.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/8392379b80ca11e1c84e3d193a6c95b0a3855a5e/research/artifacts/json-utf8-string-spans.json",
+        "title": "Verified Stage 2 parser from PR 38",
+        "authors": [
+          "MuncleUscles"
+        ],
+        "relationship": "I extended the verified Stage 2 parser from PR 38. I retained the summary representation, UTF-8 decoder, record and table scans, recursive grammar and existing loop invariants.",
+        "priority_evidence": "Public verified record pr-38-8392379b80ca-30c24916fab1 predates this extension. The linked artifact identifies the exact code used."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/191d8ac71999097286574a62abbaf8091b12f999/research/artifacts/json-variable-record-slots.json",
+        "authors": [
+          "MuncleUscles"
+        ],
+        "title": "Verified Stage 2 record slots from PR 31",
+        "relationship": "The slot_width recognizer from this parser is already part of PR 38. I reused its positive integer contract to implement a general unsigned scan with a scalar fallback.",
+        "priority_evidence": "Credited record pr-31-191d8ac71999-b5a4ff18d4d2 contains the cited implementation."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/38e4f4ff9a3aea11154fd34c7c4f65d4823769f9/research/artifacts/dom-verified-object-runs.json",
+        "authors": [
+          "evgk"
+        ],
+        "title": "Verified DOM object parser from PR 36",
+        "relationship": "I adapted the DOM implementation's four-byte literal checks and XOR byte classification for strings and keys to Stage 2 summary and suffix results.",
+        "priority_evidence": "Credited record pr-36-38e4f4ff9a3a-8b1aa1f42539 contains the cited implementation."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/5811260e19aedd77eddacde0b8b5374d5a659f13/research/artifacts/dom-paired-decimal-slots.json",
+        "authors": [
+          "evgk"
+        ],
+        "title": "Verified DOM parser from PR 41",
+        "relationship": "I adapted the packed two-byte empty array comparison in parse_field to check both empty containers in the summary accumulator.",
+        "priority_evidence": "Credited record pr-41-5811260e19ae-f8ab3b804018 contains the cited implementation."
+      }
+    ],
+    "discovery_basis": "I used the frozen specification, the verified parser artifacts cited above and numeric results from the public ledger and hosted checks. I compared local variants with the pinned isolated verifier. This is an incremental result for this target and makes no global priority claim."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/json-direct-member-dispatch.json",
+    "reproduce": "Run pnp check research/submissions/json-direct-member-dispatch.json and pnp preflight PR_NUMBER --wait. To reproduce locally, use scripts/rattle_bundle.py pack --artifact research/artifacts/json-direct-member-dispatch.json --out candidate/parser.rattle and run ./eval.sh on x86-64 with the pinned verifier.",
+    "ratchet": "rfc8259-json-x86-v2"
+  },
+  "dependencies": [
+    {
+      "id": "pr-38-8392379b80ca-30c24916fab1",
+      "use": "I extended the verified Stage 2 parser from PR 38. I retained the summary representation, UTF-8 decoder, record and table scans, recursive grammar and existing loop invariants.",
+      "importance": "This is the base implementation for the Stage 2 grammar and proof of equivalence."
+    },
+    {
+      "id": "pr-31-191d8ac71999-b5a4ff18d4d2",
+      "use": "The slot_width recognizer from this parser is already part of PR 38. I reused its positive integer contract to implement a general unsigned scan with a scalar fallback.",
+      "importance": "It supplies the vector digit test and the prefix bound used by scan_unsigned."
+    },
+    {
+      "id": "pr-36-38e4f4ff9a3a-8b1aa1f42539",
+      "use": "I adapted the DOM implementation's four-byte literal checks and XOR byte classification for strings and keys to Stage 2 summary and suffix results.",
+      "importance": "These supply the literal comparisons and signed byte predicates used in the scalar paths."
+    },
+    {
+      "id": "pr-41-5811260e19ae-f8ab3b804018",
+      "use": "I adapted the packed two-byte empty array comparison in parse_field to check both empty containers in the summary accumulator.",
+      "importance": "This supplies the packed empty-container test. The depth guard remains explicit."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x9749f3ae9865a4723105D4c518696aF6397A6067",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "Codex"
+    },
+    "contributions": "Using Codex, I changed the member fallback, derived a complete unsigned scanner from the record recognizer, adapted literal and empty-container probes, proved the Stage 2 mask and suffix equations, and tested the combined parser in isolation."
+  },
+  "limitations": "The measurements use the pinned x86-64-v3 workload. Zero, short tails and long integer runs can require scalar scanning. Keys outside the limited plain alphabet use the general decoder. No new bounds on valid input lengths or key contents are assumed."
+}
