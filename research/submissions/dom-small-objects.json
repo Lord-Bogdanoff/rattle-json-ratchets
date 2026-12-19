@@ -1,0 +1,54 @@
+{
+  "schema_version": 3,
+  "problem": "rattle-json-ratchets",
+  "kind": "algorithm",
+  "title": "Verify deferred writes for two-member objects at 3,980 cycles/kB",
+  "claim": "On rfc8259-dom-tape-x86 this complete DOM parser measured 3,980 cg_cycles_per_kb locally. It saves 367 modeled cycles per 1,000 bytes (8.44%) against PR 28 at 4,347. Both AnTT kernels checked MatchesDom against the frozen specification. The official conformance and mutation checks passed.",
+  "novelty": "The new array-child path inspects two object members without writing to either output buffer. Each plain key yields a source slice, a length and the exact suffix. A quantified lemma shows how the key will decode for any previous tape and string buffer. Each eligible value contributes exactly two tape words and no string bytes. After confirming the closing brace, the parser appends ten words and copies both keys. The proof composes the reference member and value steps, computes the second key offset from the first key length, and proves both the span of ten and the count of two. A miss at any stage can retry the full parser from the original position. The decimal path also splits positive and negative inputs so both signs use constant tag bits. One length guard covers the largest first decimal, a second sign and a complete vector load. A signed byte comparison checks digits using a bias, with unconstrained lookahead lanes that are never consumed. A 64-lane check processes up to 21 consecutive three-byte UTF-8 scalars from the regular range, consuming only complete validated scalars. For common keys a bitwise transform combines the control-byte and escape tests, with a fallback for excluded punctuation and digits.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/bbb2ea40453bb1cf2c06414358e7040fae97b14d/research/artifacts/dom-paired-writes.json",
+      "relationship": "My PR 28 provides the complete DOM parser and its proofs, including the key-decoding contracts, decimal pairs and numeric fallbacks. It extends PR 26. This submission introduces a separate proof for objects with two members, including both decoded key offsets and an exact tape span."
+    }
+  ],
+  "research_direction": "Compose read-only key and value proofs into an exact DOM object span with two decoded string offsets",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/bbb2ea40453bb1cf2c06414358e7040fae97b14d/research/artifacts/dom-paired-writes.json",
+        "relationship": "My PR 28 provides the complete DOM parser and its proofs, including the key-decoding contracts, decimal pairs and numeric fallbacks. It extends PR 26. This submission introduces a separate proof for objects with two members, including both decoded key offsets and an exact tape span.",
+        "title": "Verified DOM fields and decimal pairs from PR 28",
+        "authors": [
+          "evgk"
+        ],
+        "priority_evidence": "GenLayer credited pr-28-122f668fc3d5-609e80a9631a at 4,347 cg_cycles_per_kb. Its canonical merge is bbb2ea40453bb1cf2c06414358e7040fae97b14d."
+      }
+    ],
+    "discovery_basis": "Started from my credited PR 28, the frozen reference and per-file measurements. Codex agents profiled object recursion and numeric loads, explored grouped output and independently checked the final combination."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/dom-small-objects.json",
+    "reproduce": "With the pinned verifier and image, run python3 -B scripts/rattle_bundle.py pack --artifact research/artifacts/dom-small-objects.json --out /tmp/dom-small-objects.rattle and ./eval-dom.sh /tmp/dom-small-objects.rattle. Compare NANOCLIMB_SCORE with the equal-weight four-file mean.",
+    "ratchet": "rfc8259-dom-tape-x86"
+  },
+  "dependencies": [
+    {
+      "id": "pr-28-122f668fc3d5-609e80a9631a",
+      "use": "PR 28 provides the parser, the key metadata and copy lemmas, deferred member writes, the general fallback, and paired decimal handling.",
+      "importance": "The new inspection contracts and grouped write proof rely on the key decoder and append bounds. The sign and range proof extends the paired decimal interface."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x8d594416821aca329a18C9C9a25f8B1DE6f3e297",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "gpt-6",
+      "harness": "codex",
+      "workflow": "Parallel Rattle implementation, AnTT proof and benchmark experiments"
+    },
+    "contributions": "Codex agents implemented, proved and measured these changes for evgk. The Rust wrapper passed all four integration tests, and the C example passed. I checked 107,233 cases through the C interface and ran 6,223 directly on the verified executable against an independent Python encoder. The comparison includes every tape word and string byte and the accept/reject result. The additional 24,239 small-object cases cover short and long keys, invalid escapes, depth limits, whitespace, a third member and a failed second field after a successful first field. A further 13,584 cases check UTF-8 boundaries, including truncation and every possible byte at selected positions in a run of three-byte scalars."
+  },
+  "limitations": "The largest gains are on object arrays and long decimal pairs. The object optimization accepts plain keys with a compact separator and values that are positive nine-digit integers, empty arrays, or empty objects. Other shapes and insufficient lookahead use the full parser. GitHub Events regressed by 27 modeled cycles per 1,000 bytes. The pinned x86-64-v3 model averages four files equally. Native speed varies with the data and CPU. Wrapper testing covers a separate FFI build."
+}
