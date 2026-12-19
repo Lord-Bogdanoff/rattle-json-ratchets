@@ -1,0 +1,88 @@
+{
+  "schema_version": 3,
+  "problem": "rattle-json-ratchets",
+  "kind": "algorithm",
+  "title": "Verify and copy complete UTF-8 runs into the DOM string buffer",
+  "claim": "On rfc8259-dom-tape-x86, the pinned rattle-json-dom-v1 verifier passed this parser at 8806 cg_cycles_per_kb. It checks full runs of eight two-byte characters or five or ten three-byte characters in parallel and appends their exact bytes in one operation. All tails, mixed encodings and exceptional leads have a scalar path.",
+  "novelty": "The prior DOM implementation handled non-ASCII input one scalar at a time. This extends an earlier summary-only SIMD technique to a mutable decoded byte buffer. Two inductive lemmas track output concatenation, input consumption and fuel separately. Three-byte masks share a padding parameter for the two vector widths. Two-byte lanes cover C2 through DF. Scalar fallbacks enforce second-byte restrictions for E0, ED, F0 and F4 directly. With the PR 24 code as a base, the new UTF-8 paths scored 9477. Integrating the separately credited PR 23 decimal path alone with PR 24 scored 9441. Together they scored 8806, including a change from 9841 to 7301 on Twitter relative to the decimal integration alone.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/a522b79f249a23b95cd417c5009cdfbd382b0b55/research/artifacts/dom-resume-ascii-spans.json",
+      "relationship": "I extended the verified PR 24 DOM parser, keeping its ASCII re-entry proof and its object string handling. These changes operate on the non-ASCII branch of the decoder."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/8bd32a0cef3a1956d0f02fc5d855af57df0a6505/research/artifacts/dom-frac14-fast.json",
+      "relationship": "I integrated the checked 14- and 15-digit fractional path from this parser as a separate existing optimization and measured it independently."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/7bca8fa64f0be33ccdcaaaaaa3af2019b541968e/research/artifacts/json-verified-templates.json",
+      "relationship": "I adapted the five-triple mask and its induction, as carried by the current Stage 2 parser, to prove decoded byte equality for the DOM parser."
+    }
+  ],
+  "research_direction": "Use parallel byte range checks to validate complete Unicode scalars, preserve the decoded DOM buffer and avoid decoding and re-encoding each character.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/a522b79f249a23b95cd417c5009cdfbd382b0b55/research/artifacts/dom-resume-ascii-spans.json",
+        "title": "Verified DOM strings with ASCII re-entry from PR 24",
+        "authors": [
+          "MuncleUscles"
+        ],
+        "relationship": "I extended the verified PR 24 DOM parser, keeping its ASCII re-entry proof and its object string handling. These changes operate on the non-ASCII branch of the decoder.",
+        "priority_evidence": "Public verified record pr-24-a522b79f249a-fb3c4879d7f7 predates this extension. The linked artifact identifies the exact code used."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/8bd32a0cef3a1956d0f02fc5d855af57df0a6505/research/artifacts/dom-frac14-fast.json",
+        "title": "Verified long-fraction scanner from PR 23",
+        "authors": [
+          "calmanzeng"
+        ],
+        "priority_evidence": "Credited record pr-23-8bd32a0cef3a-9d26c9c8478c supplies this independently developed numeric path.",
+        "relationship": "I integrated the checked 14- and 15-digit fractional path from this parser as a separate existing optimization and measured it independently."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/7bca8fa64f0be33ccdcaaaaaa3af2019b541968e/research/artifacts/json-verified-templates.json",
+        "title": "Three-byte SIMD interval mask for summary validation from PR 9",
+        "authors": [
+          "evgk"
+        ],
+        "priority_evidence": "Credited record pr-9-7bca8fa64f0b-08508cd9783c contains the earlier mask and scalar-count proof, retained by the Stage 2 validator.",
+        "relationship": "I adapted the five-triple mask and its induction, as carried by the current Stage 2 parser, to prove decoded byte equality for the DOM parser."
+      }
+    ],
+    "discovery_basis": "I used the frozen specification, the verified parser artifact cited above and numeric results from the public ledger and hosted checks. I compared local variants with the pinned isolated verifier. This is an incremental result for this target and makes no global priority claim."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/dom-verified-utf8-runs.json",
+    "reproduce": "Run pnp check research/submissions/dom-verified-utf8-runs.json and pnp preflight PR_NUMBER --wait. To reproduce locally, use scripts/rattle_bundle.py pack --artifact research/artifacts/dom-verified-utf8-runs.json --out candidate/dom_parser.rattle and run ./eval-dom.sh on x86-64 with the pinned verifier.",
+    "ratchet": "rfc8259-dom-tape-x86"
+  },
+  "dependencies": [
+    {
+      "id": "pr-24-a522b79f249a-fb3c4879d7f7",
+      "use": "I extended the verified PR 24 DOM parser, keeping its ASCII re-entry proof and its object string handling. These changes operate on the non-ASCII branch of the decoder.",
+      "importance": "The prior string loop and its invariant establish the state linking the ASCII and scalar paths. The new preservation proofs must return exactly that state after copying a UTF-8 run."
+    },
+    {
+      "id": "pr-23-8bd32a0cef3a-9d26c9c8478c",
+      "use": "I integrated the long-fraction scanner that checks and consumes groups of fourteen or fifteen decimal digits.",
+      "importance": "This contributes the independent number parsing gain. The measurements isolate it from the new UTF-8 paths."
+    },
+    {
+      "id": "pr-9-7bca8fa64f0b-08508cd9783c",
+      "use": "I adapted the three-byte interval mask and induction from the summary parser to prove each group appends the correct bytes.",
+      "importance": "The original range check and mask decomposition underpin the new DOM proof for ordinary three-byte scalars."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x9749f3ae9865a4723105D4c518696aF6397A6067",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "Codex"
+    },
+    "contributions": "Using Codex, I adapted the earlier summary mask technique for mutable DOM output, implemented the two-byte and wider three-byte paths, proved the output and fuel steps, simplified scalar checks and tested the integration with the credited decimal scanner."
+  },
+  "limitations": "The three-byte vector path accepts ordinary E1 through EC leads. Short or mixed runs, other lead ranges and four-byte scalars use the fallback. The score is a measurement on the pinned four-file benchmark with no global optimality claim."
+}
