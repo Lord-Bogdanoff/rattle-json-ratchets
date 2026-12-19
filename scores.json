@@ -1,15 +1,24 @@
 {
-  "target": "rfc8259-json-x86",
+  "target": "rfc8259-json-x86-v2",
   "unit": "cg_cycles_per_kb",
   "direction": "minimize",
-  "incumbent": 34879,
+  "min_step_delta": 25,
+  "hard_bound": 0,
+  "incumbent": 1899,
   "history": [
-    34879
+    34879,
+    16029,
+    12275,
+    11516,
+    5483,
+    4573,
+    3611,
+    1899
   ],
   "stretch_targets": {
-    "step_2pct": 34181,
-    "leap_6pct": 32786,
-    "architectural_15pct": 29647
+    "step_2pct": 1861,
+    "leap_6pct": 1785,
+    "architectural_15pct": 1614
   },
   "point_multipliers": {
     "step_2pct": 1.0,

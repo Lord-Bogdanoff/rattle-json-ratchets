@@ -12,7 +12,7 @@
   ],
   "admission": "open",
   "allowResearchNotes": false,
-  "notes": "Policy v8 equivalence-ratchet-v1 (allowResearchNotes: false): contributions are machine-checked ratchet artifacts verified inside a networkless, read-only linux/amd64 Docker container. rfc8259-json-x86 (rattle-json-v1) compiles and proves Rattle + AnTT source against the immutable Rfc8259.antt spec and Guarantee.antt (refl) with dual-kernel antt-core --kernel both, runs 31 RFC 8259 conformance + runtime corpus-mutation gates, and measures deterministic Valgrind Cachegrind (K=5 - K=1)/4 virtual cycles/KB. Escalating 3-tier numeric stretch awards relative to the prior incumbent record S (zero prose/algorithmic priors): Step (-2%, <= min(floor(0.98*S), S-500)) = 1.0x base merit award; Leap (-6%, <= min(floor(0.94*S), S-500)) = 2.0x merit award; Architectural (-15%, <= min(floor(0.85*S), S-500)) = 4.0x maximum merit award. antt-kernel-false-ctf (antt-false-v1) checks for a closed zero-axiom inhabitant of package.Prim.⊥ under antt report --no-cache (score 1) and antt-core --kernel both (score 2). Pre-Docker <5ms static anti-slop gates block FFI/extern, static state, axioms, holes, macros, tab-dash comment smuggling, homoglyphs, AVX-512 mismatch, and corpus hardcoding.",
+  "notes": "Policy v8 equivalence-ratchet-v1 (allowResearchNotes: false): contributions are machine-checked ratchet artifacts verified inside a networkless, read-only linux/amd64 Docker container. Stage 1 rfc8259-json-x86 (conquered at 1,899 cg_cycles_per_kb in PR #9; floor 1,500, step 500) and active Stage 2 rfc8259-json-x86-v2 (baseline 1,899, min_step_delta 25, hard_bound 0 — no floor, up to 128 KiB Rattle source & 384 KiB AnTT proofs; rattle-json-v1) compile and prove Rattle + AnTT source against the immutable Rfc8259.antt spec and Guarantee.antt (refl) with dual-kernel antt-core --kernel both, run 31 RFC 8259 conformance + runtime corpus-mutation gates, and measure deterministic Valgrind Cachegrind (K=5 - K=1)/4 virtual cycles/KB. Escalating 3-tier numeric stretch awards relative to the prior incumbent record S (zero prose/algorithmic priors, min_step D = 25 on rfc8259-json-x86-v2): Step (-2%, <= min(floor(0.98*S), S-D)) = 1.0x base merit award; Leap (-6%, <= min(floor(0.94*S), S-D)) = 2.0x merit award; Architectural (-15%, <= min(floor(0.85*S), S-D)) = 4.0x maximum merit award. antt-kernel-false-ctf (antt-false-v1) checks for a closed zero-axiom inhabitant of package.Prim.⊥ under antt report --no-cache (score 1) and antt-core --kernel both (score 2). Pre-Docker <5ms static anti-slop gates block FFI/extern, static state, axioms, holes, macros, tab-dash comment smuggling, homoglyphs, AVX-512 mismatch, and corpus hardcoding.",
   "mathlib": {
     "repository": "leanprover-community/mathlib4",
     "commit": "fc4f59e577feb1a4956671bc04ac18aaaf8cd842"
@@ -80,6 +80,16 @@
       "hard_bound": 2,
       "checker": "antt-false-v1",
       "reference_hash": "44f0bab76ccdb4d91441604a9ec99fd102cba72591c553e88fd63f287aa0fc8a"
+    },
+    {
+      "id": "rfc8259-json-x86-v2",
+      "metric": "cg_cycles_per_kb",
+      "direction": "minimize",
+      "baseline_value": 1899,
+      "min_step_delta": 25,
+      "hard_bound": 0,
+      "checker": "rattle-json-v1",
+      "reference_hash": "f0927a79e794fbf286f1fc2354dfbf354b8a4e5383f5397760e72074c4e5f5a0"
     }
   ]
 }

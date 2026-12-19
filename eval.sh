@@ -37,7 +37,7 @@ CONFIG_JSON="$TMP_WORK/ratchet-config.json"
 OUT_JSON="$TMP_WORK/verdict.json"
 
 python3 -B "$HERE/scripts/rattle_bundle.py" unpack "$CANDIDATE_FILE" --out-artifact "$ARTIFACT_JSON"
-PYTHONPATH="$VERIFIER_DIR" python3 -B -c 'import json; from ratchet.rattle_json import ratchet_config; print(json.dumps(ratchet_config()))' > "$CONFIG_JSON"
+PYTHONPATH="$VERIFIER_DIR" python3 -B -c 'import json, sys; from ratchet.rattle_json import ratchet_config; t = json.load(open(sys.argv[1], encoding="utf-8"))["target"]; print(json.dumps(ratchet_config(t)))' "$ARTIFACT_JSON" > "$CONFIG_JSON"
 
 # Resolve pinned verifier Docker image (`TRUSTED_RATCHET_IMAGE` / `RATCHET_V1_IMAGE` / public GHCR digest)
 PINNED_GHCR_IMAGE="ghcr.io/muncleuscles/rattle-json-ratchet-v1@sha256:6a3e0c8e6a04a118c9da6f7fcd7667e6a05a9a5fe62d8e8d2dea5b26d0ca6508"
@@ -87,11 +87,13 @@ if [[ -f "$HERE/scores.json" ]]; then
 import json, math, sys
 from pathlib import Path
 data = json.loads(Path(sys.argv[1]).read_text(encoding='utf-8'))
-inc = int(data.get('incumbent', 34879))
+inc = int(data.get('incumbent', 1899))
 cur = int(sys.argv[2])
-s2 = min(math.floor(inc * 0.98), inc - 500)
-s6 = min(math.floor(inc * 0.94), inc - 500)
-s15 = min(math.floor(inc * 0.85), inc - 500)
+step = 25 if inc <= 1899 else 500
+ceil_step = max(1, inc - step)
+s2 = min(math.floor(inc * 0.98), ceil_step)
+s6 = min(math.floor(inc * 0.94), ceil_step)
+s15 = min(math.floor(inc * 0.85), ceil_step)
 print(f"[rattle-arena] incumbent={inc} candidate={cur} | stretch_targets: step_-2%={s2} (1.0x) leap_-6%={s6} (2.0x) architectural_-15%={s15} (4.0x)")
 PY
 fi

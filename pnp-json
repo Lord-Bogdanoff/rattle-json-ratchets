@@ -17,8 +17,13 @@ case "$CMD" in
     SLUG="${1:?Usage: ./pnp-json pack <slug> [candidate/parser.rattle]}"
     SRC="${2:-$HERE/candidate/parser.rattle}"
     OUT="$HERE/research/artifacts/$SLUG.json"
-    python3 -B "$HERE/scripts/rattle_bundle.py" unpack "$SRC" --out-artifact "$OUT"
-    echo "Packed $SRC -> $OUT"
+    SUB="$HERE/research/submissions/$SLUG.json"
+    TARGET_ID="rfc8259-json-x86-v2"
+    if [[ -f "$SUB" ]]; then
+      TARGET_ID="$(python3 -B -c 'import json, sys; d = json.load(open(sys.argv[1], encoding="utf-8")); print(d.get("ratchet") or "rfc8259-json-x86-v2")' "$SUB")"
+    fi
+    python3 -B "$HERE/scripts/rattle_bundle.py" unpack "$SRC" --target "$TARGET_ID" --out-artifact "$OUT"
+    echo "Packed $SRC -> $OUT (target: $TARGET_ID)"
     ;;
   relay)
     # Code-only relay handoff (Paradigm Swarm Scaling Laws):
