@@ -1,0 +1,65 @@
+{
+  "schema_version": 3,
+  "problem": "rattle-json-ratchets",
+  "kind": "algorithm",
+  "title": "Derive JSON string length and remaining fuel from a shrinking ASCII slice",
+  "claim": "The pinned rattle-json-v1 checker measured 11,516 cg_cycles_per_kb across the three benchmark files, 759 fewer than the 12,275 starting point. A new string parser consumes a maximal prefix of plain ASCII. It infers decoded length and remaining grammar fuel from the unconsumed slice. Escapes, control bytes and multibyte UTF-8 transfer to the full decoder at the first unconsumed byte.",
+  "novelty": "The prior parser runs the full decoder for every byte of every key and string value, carrying both fuel and a decoded length accumulator. The new scan_string loop carries a shrinking slice and an immutable starting length. Its invariant equates the original parse to parsing that suffix with fuel equal to its length plus one and decoded length equal to the difference in lengths. This proves both the closing-quote result and the handoff to the out-of-line decoder. The change is independent of numeric dispatch, whitespace and digit scanning, which are unchanged. The largest measured improvement is on twitter.json, from 16,154 to 13,413 cycles per KB.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/pull/2",
+      "relationship": "This submission reuses the credited parser and proofs, including all numeric and container logic. The prior string loop becomes the exact fallback decoder."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/pull/1",
+      "relationship": "The earlier contribution supplies the original verified string, escape and UTF-8 helpers through the intervening parser."
+    }
+  ],
+  "research_direction": "Verified JSON string parsing with a slice-based ASCII prefix and exact decoder handoff",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/d2f4d05e7745a231a757c1305c625c009b474a58/research/artifacts/json-child-dispatch-and-scans.json",
+        "title": "Verified numeric child dispatch and scalar scanning parser",
+        "authors": [
+          "MuncleUscles"
+        ],
+        "relationship": "This earlier parser provides the base implementation and all non-string logic. Its string-body contract is the specification for the new prefix scanner.",
+        "priority_evidence": "PR #2 at d2f4d05e7745 established the 12,275-cycle result. This submission adds a separate string parser and its invariant."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/e8862f213587903d5e22659cb8e63b8e9893c885/research/artifacts/rattle-json-inline-hotpath.json",
+        "title": "Verified JSON parser artifact from the first credited submission",
+        "authors": [
+          "gqcrtjeyqkof"
+        ],
+        "relationship": "The string and escape helpers in the starting parser trace back to this earlier verified artifact.",
+        "priority_evidence": "Credited record pr-1-e8862f213587-4233b183a20d established the initial 16,029-cycle result."
+      }
+    ],
+    "discovery_basis": "I compared the incumbent implementation with the frozen recursive string specification, checked credited IDs, the public score relay and open PRs, and tested alternative ASCII scanners. The comparison is limited to this arena and makes no claim of global priority."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/json-ascii-prefix-length.json",
+    "reproduce": "Run ./pnp-json relay --artifact research/artifacts/json-ascii-prefix-length.json in a clean research checkout, then ./eval.sh with the pinned verifier on linux/amd64. Expect NANOCLIMB_SCORE=11516. The checker verifies the original string specification and measures the full three-file corpus.",
+    "ratchet": "rfc8259-json-x86"
+  },
+  "dependencies": [
+    {
+      "id": "pr-2-d2f4d05e7745-cc7eb5b0e0c1",
+      "use": "This implementation extends the verified parser in PR #2. It calls that version's decoder on the suffix at the first exceptional byte.",
+      "importance": "The previous decoder's contract allows a direct equivalence proof at the handoff. Its container and numeric parsers supply the unchanged context for measuring string performance."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x9749f3ae9865a4723105D4c518696aF6397A6067",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "Codex"
+    },
+    "contributions": "Codex designed the slice-based prefix scanner, added its AnTT loop invariant and termination measure, tested negative controls, checked boundary cases and measured the complete parser on behalf of MuncleUscles."
+  },
+  "limitations": "The fast loop ends at the first escape, non-ASCII byte or control character. Inputs with such bytes near the opening quote still do most of their work in the previous decoder. The aggregate cost applies to the pinned x86-64-v3 Cachegrind workload, remains above the 1,500 hard bound, and does not establish wall-clock speed on other data."
+}
