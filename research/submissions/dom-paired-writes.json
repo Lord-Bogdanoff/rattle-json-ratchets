@@ -1,0 +1,54 @@
+{
+  "schema_version": 3,
+  "problem": "rattle-json-ratchets",
+  "kind": "algorithm",
+  "title": "Verify batched decimal pairs and object fields at 4,347 cycles/kB",
+  "claim": "On rfc8259-dom-tape-x86 this complete DOM parser measured 4,347 cg_cycles_per_kb locally. It saves 2,185 modeled cycles per 1,000 bytes (33.45%) against PR 26 at 6,532. Both AnTT kernels checked MatchesDom against the frozen specification. The official conformance and mutation checks passed.",
+  "novelty": "The parser decodes both signed decimals in a compact pair before touching either output buffer. A new proof composes two reference value steps and proves the opening span is six and the closing count is two. It can therefore emit the exact six tape words without updating a placeholder. Misses leave the input and output buffers intact for the general parser. The array loop recognizes a comma and opening bracket together. Its new invariant proof shows that consuming a whole row this way decreases the reference fuel and preserves the count, depth and remaining capacity bounds. The packed decimal path validates the decimal point and digits together, then reduces pairs and groups of four in parallel. A parameter for the expected separator lets the decoder consume the comma or closing bracket with the number. The proof recovers the bounds on the first byte from a successful numeric parse. A multiply on two packed 32-bit lanes combines consecutive groups in the high half of a 64-bit word. A separate object proof keeps a decoded key pending until its value is known. It writes the key together with a scalar or empty array, and commits it before recursion for other containers. A rotated 32-bit range check verifies the closing quote, colon, single space and first value byte. A string scan checks a second 32-byte block only after the first is clean. A single append retains exactly the validated prefix.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/4b565ad9270e9f1f1b05308b67caa9990aae82c1/research/artifacts/dom-verified-blocks.json",
+      "relationship": "My PR 26 supplies the complete parser and proofs, including UTF-8 and decimal blocks, the general fallback and tape layout. It builds on keyneszeng's PR 21. The new work combines multiple reference parse steps into one write."
+    }
+  ],
+  "research_direction": "Prove the exact output span of a container before writing its tape and defer key writes until the value is known",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/4b565ad9270e9f1f1b05308b67caa9990aae82c1/research/artifacts/dom-verified-blocks.json",
+        "relationship": "My PR 26 supplies the complete parser and proofs, including UTF-8 and decimal blocks, the general fallback and tape layout. It builds on keyneszeng's PR 21. The new work combines multiple reference parse steps into one write.",
+        "title": "Verified DOM blocks and parser from PR 26",
+        "authors": [
+          "evgk"
+        ],
+        "priority_evidence": "GenLayer credited pr-26-43b7a55a2edb-d77c18c471c5 at 6,532 cg_cycles_per_kb. Its canonical merge is 4b565ad9270e9f1f1b05308b67caa9990aae82c1."
+      }
+    ],
+    "discovery_basis": "Started from my credited PR 26 implementation, its AnTT proofs, the immutable specification and per-file results. Codex agents measured the effects of numeric reductions, string invariants and grouped tape writes independently and checked the combined parser."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/dom-paired-writes.json",
+    "reproduce": "With the pinned verifier and image, run python3 -B scripts/rattle_bundle.py pack --artifact research/artifacts/dom-paired-writes.json --out /tmp/dom-paired-writes.rattle and ./eval-dom.sh /tmp/dom-paired-writes.rattle. Compare NANOCLIMB_SCORE with the equal-weight four-file mean.",
+    "ratchet": "rfc8259-dom-tape-x86"
+  },
+  "dependencies": [
+    {
+      "id": "pr-26-43b7a55a2edb-d77c18c471c5",
+      "use": "PR 26 provides the starting parser and proof, in particular the fast decimal scanner, reference fallbacks, UTF-8 blocks and DOM contracts.",
+      "importance": "The proof for compact pairs reuses the decimal bounds and number semantics. Deferred keys preserve the decoded string offsets and compose with the parent object and container invariants."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x8d594416821aca329a18C9C9a25f8B1DE6f3e297",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "gpt-6",
+      "harness": "codex",
+      "workflow": "Parallel Rattle implementation, AnTT proof and benchmark experiments"
+    },
+    "contributions": "Codex agents implemented, proved and measured these changes for evgk. The Rust wrapper passed all four integration tests, and the C example passed. I checked 69,410 cases through the C interface and ran 3,210 cases directly on the verified executable. An independent Python encoder compared every tape word and byte of the decoded strings for accepted inputs. The tests include malformed decimals, separators, escaped keys, missing brackets, nested arrays, and transitions between the fast and general paths."
+  },
+  "limitations": "The score uses the pinned x86-64-v3 Cachegrind model with equal corpus weights. Much of the gain comes from compact pairs with two integer digits and fourteen or fifteen fractional digits, or three integer digits and fourteen fractional digits. Other layouts and number formats use the full parser. Numbers retain the specified decimal mantissa and exponent. The C and Rust tests exercise a separate FFI build. The formal guarantee applies to the checked parser and runner."
+}
