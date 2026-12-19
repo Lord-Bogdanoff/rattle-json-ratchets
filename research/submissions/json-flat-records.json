@@ -1,0 +1,54 @@
+{
+  "schema_version": 3,
+  "problem": "rattle-json-ratchets",
+  "kind": "algorithm",
+  "title": "Verify a flat object loop with fused key scanning and UTF-8 byte bounds",
+  "claim": "The local rattle-json-v1 verifier measured 3,611 cg_cycles_per_kb on rfc8259-json-x86, a reduction of 962 (21.04%) relative to the credited 4,573 in PR 6. The per-file changes were twitter.json from 8,583 to 6,381, citm_catalog.json from 4,714 to 2,949, canada.json from 3,340 to 3,341. A loop over simple object fields carries the running summary and remaining input across fields, with a recursive fallback for the rest of the grammar. The unchanged parse_json contract proves MatchesSummary against the frozen RFC 8259 parser. Both AnTT kernels, conformance tests and corpus mutations passed locally.",
+  "novelty": "The new scan_record path establishes an equality between the original value parse and parse_object_rest on each unconsumed suffix. The induction threads the object depth, remaining fuel and a bound on the accumulated summary. A 32-lane ASCII prefix scan locates the end of a key. The same field step checks the quote, colon, single space and start of the next value. It can count positive integer leaves and empty containers after checking the necessary token and depth conditions. The caller still checks each delimiter. I also specialized primitive dispatch for object members and replaced code point reconstruction in the unescaped UTF-8 path with byte bounds, including the second-byte restrictions at E0, ED, F0 and F4. AnTT connects those tests to the existing scalar specification.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/01f229381f3429fbae8fac978abc815c2b04db5a/research/artifacts/json-numeric-table.json",
+      "relationship": "The credited numeric-table parser supplies the complete starting implementation and its verified prefix scans. This work adds a field loop for objects inside arrays and a direct UTF-8 validity argument, preserving the earlier numeric paths."
+    }
+  ],
+  "research_direction": "Count simple fields in array records without recursive calls and validate unescaped Unicode directly on bytes",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/01f229381f3429fbae8fac978abc815c2b04db5a/research/artifacts/json-numeric-table.json",
+        "title": "Credited Rattle parser and AnTT proofs from PR 6",
+        "authors": [
+          "evgk"
+        ],
+        "relationship": "The credited numeric-table parser supplies the complete starting implementation and its verified prefix scans. This work adds a field loop for objects inside arrays and a direct UTF-8 validity argument, preserving the earlier numeric paths.",
+        "priority_evidence": "The canonical research tree at 01f229381f3429fbae8fac978abc815c2b04db5a contains the parent artifact. GenLayer recorded pr-6-581ddf12d545-dac9656cbbf0 at 4,573 cg_cycles_per_kb."
+      }
+    ],
+    "discovery_basis": "The agents used the credited parser code, frozen specification, Rattle and AnTT language references and quantitative measurements. The comparison is local to this code lineage and the pinned benchmark. It makes no global priority claim."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/json-flat-records.json",
+    "reproduce": "In the arena checkout with the pinned verifier and image, place the artifact at research/artifacts/json-flat-records.json. Run python3 -B scripts/rattle_bundle.py pack --artifact research/artifacts/json-flat-records.json --out /tmp/json-flat-records.rattle then ./eval.sh /tmp/json-flat-records.rattle. Compare NANOCLIMB_SCORE and per-file cg_cycles_per_kb with the parent evaluated in the same environment.",
+    "ratchet": "rfc8259-json-x86"
+  },
+  "dependencies": [
+    {
+      "id": "pr-6-581ddf12d545-dac9656cbbf0",
+      "use": "Reused the complete credited parser and proofs. The new field scanner calls its ASCII prefix, whitespace, integer and summary operations.",
+      "importance": "The existing contracts identify the exact suffix after each token and allow the record invariant to reuse the reference object rules. The existing recursive parser provides full coverage after a failed scan."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x8d594416821aca329a18C9C9a25f8B1DE6f3e297",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "gpt-6",
+      "harness": "codex",
+      "workflow": "Parallel Rattle and AnTT implementation, proof and benchmark experiments"
+    },
+    "contributions": "Codex agents implemented and proved the record and field paths, specialized primitive dispatch, and proved direct UTF-8 byte validation. They compared alternatives and verified the combined parser and its proofs for evgk."
+  },
+  "limitations": "The new record path favors simple ASCII keys followed by a colon and one space. Other spacing, escaped keys, complex values and short remaining slices can fall back to the general parser. A late mismatch may revisit an object prefix. The score applies to the pinned x86-64-v3 Cachegrind model. It remains 2,111 above the 1,500 hard bound."
+}
