@@ -13,7 +13,7 @@
       "evidenceKind": "ratchet",
       "verification": "verified",
       "title": "Verify reusable SIMD layouts for JSON rows, records and UTF-8 runs",
-      "status": "submitted",
+      "status": "provisional",
       "points": "0",
       "impact": null,
       "dependencies": [
@@ -21,7 +21,7 @@
       ],
       "report": "reports/pr-9-7bca8fa64f0b-08508cd9783c.json",
       "run": "https://github.com/MuncleUscles/rattle-json-ratchets/actions/runs/50465106140",
-      "updatedAt": "2026-12-19T08:59:51.808Z",
+      "updatedAt": "2026-12-19T08:59:54.786Z",
       "commentId": 7864178636,
       "githubAuthorId": 7331668,
       "prCreatedAt": "2026-12-19T08:50:09Z",
