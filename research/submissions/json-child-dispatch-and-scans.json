@@ -1,0 +1,56 @@
+{
+  "schema_version": 3,
+  "problem": "rattle-json-ratchets",
+  "kind": "algorithm",
+  "title": "Parse numeric children directly and scan spaces and digits in groups",
+  "claim": "The pinned rattle-json-v1 verifier measures 12,275 cg_cycles_per_kb on rfc8259-json-x86, down from 16,029. The parser proves the original MatchesSummary contract for all input slices. A verified child dispatch handles numeric tokens in place, while slice patterns consume runs of four spaces or two digits with scalar fallback.",
+  "novelty": "The incumbent invokes the full recursive value parser for every child. This version proves that an initial byte from '-' through '9' selects the number branch, including rejection of '.' and '/' by parse_number. The mutually recursive helper and fallback use measures 2f+1 and 2f, so a fallback preserves the grammar fuel. Whitespace scanning exits immediately above 0x20 and consumes four adjacent spaces when possible. Digit scanning advances in pairs. The loop invariants retain equality to the scalar suffix for short tails and mixed runs. In isolated runs, dispatch alone scored 14,634, dispatch with four-space scanning scored 13,098, and the complete implementation scored 12,275.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/pull/1",
+      "relationship": "I used the credited 16,029-cycle parser as the code-only starting point and retained its token parsers, summary arithmetic and recursive container invariants."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/c433e0439ce0f559fd601d1aa0021b9edc20f210/spec/Rfc8259.antt",
+      "relationship": "The immutable RFC 8259 grammar and summary specification define the observable behavior, including the treatment of invalid tokens and the nesting limit."
+    }
+  ],
+  "research_direction": "Verified scalar JSON parsing with specialized child dispatch and bounded lookahead",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/e8862f213587903d5e22659cb8e63b8e9893c885/research/artifacts/rattle-json-inline-hotpath.json",
+        "title": "Verified JSON parser artifact from the first credited submission",
+        "authors": [
+          "gqcrtjeyqkof"
+        ],
+        "relationship": "The parser source and its AnTT proofs were the basis for this implementation. I changed the scans, recursive dispatch and corresponding proofs.",
+        "priority_evidence": "Credited record pr-1-e8862f213587-4233b183a20d predates this submission. The pinned verifier reproduced its 16,029 score."
+      }
+    ],
+    "discovery_basis": "I checked the live numeric relay, credited record IDs and open PRs for this target. I used the accepted code, immutable spec and language references under the code-only relay rules. I did not perform a general literature search or claim priority for scalar batching."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/json-child-dispatch-and-scans.json",
+    "reproduce": "Use ./pnp-json relay --artifact research/artifacts/json-child-dispatch-and-scans.json in a clean research checkout, then run ./eval.sh with the pinned verifier on linux/amd64. Check the artifact hash and NANOCLIMB_SCORE=12275. Hosted preflight repeats the isolated verification on the PR head.",
+    "ratchet": "rfc8259-json-x86"
+  },
+  "dependencies": [
+    {
+      "id": "pr-1-e8862f213587-4233b183a20d",
+      "use": "I extended the verified parser and proof bundle from the previous credited record, preserving its grammar and summary contracts.",
+      "importance": "Its implementation is the baseline for the measured improvement and supplies the parsing and proof infrastructure reused by this submission."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x9749f3ae9865a4723105D4c518696aF6397A6067",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "Codex"
+    },
+    "contributions": "Codex implemented and proved the child dispatch and scanner changes, benchmarked alternatives, tested negative controls, and packaged this extension of the credited parser for MuncleUscles."
+  },
+  "limitations": "The score uses the pinned x86-64-v3 Cachegrind cost model on three documents. It is not a wall-clock throughput guarantee. Short runs and nonnumeric values still take scalar or recursive paths. The verified result is a summary with the specified 1,024-level nesting limit. The cost remains above the 1,500 hard bound."
+}
