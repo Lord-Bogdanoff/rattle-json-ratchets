@@ -1,6 +1,33 @@
 {
   "entries": [
     {
+      "id": "pr-28-122f668fc3d5-609e80a9631a",
+      "contract": "0x2D956e2DDa1bd525E76bB66223e597CB91221c60",
+      "chainId": 61999,
+      "repository": "MuncleUscles/rattle-json-ratchets",
+      "pr": 28,
+      "head": "122f668fc3d5a28767cb065f77a27a1d8bcf1c6b",
+      "wallet": "0x8d594416821aca329a18C9C9a25f8B1DE6f3e297",
+      "policy": "3dd19d31530cfed5c15eaf2ebf2afba0774413571a296dd5b8da45515214b5dd",
+      "protocolCommit": "4d8916ad5c9fe1380514749e3148013db2aa4522",
+      "evidenceKind": "ratchet",
+      "verification": "verified",
+      "title": "Verify batched decimal pairs and object fields at 4,347 cycles/kB",
+      "status": "provisional",
+      "points": "0",
+      "impact": null,
+      "dependencies": [
+        "pr-26-43b7a55a2edb-d77c18c471c5"
+      ],
+      "report": "reports/pr-28-122f668fc3d5-609e80a9631a.json",
+      "run": "https://github.com/MuncleUscles/rattle-json-ratchets/actions/runs/50500978040",
+      "updatedAt": "2026-12-19T15:59:44.873Z",
+      "commentId": 7869994564,
+      "githubAuthorId": 7331668,
+      "prCreatedAt": "2026-12-19T15:47:26Z",
+      "needsResume": true
+    },
+    {
       "id": "pr-27-b52bf0fc4550-eb135e4330f7",
       "contract": "0x2D956e2DDa1bd525E76bB66223e597CB91221c60",
       "chainId": 61999,
@@ -24,33 +51,6 @@
       "failureKind": "proof-invalid",
       "needsResume": false,
       "decidedAt": "2026-12-19T15:55:26.163Z"
-    },
-    {
-      "id": "pr-28-122f668fc3d5-609e80a9631a",
-      "contract": "0x2D956e2DDa1bd525E76bB66223e597CB91221c60",
-      "chainId": 61999,
-      "repository": "MuncleUscles/rattle-json-ratchets",
-      "pr": 28,
-      "head": "122f668fc3d5a28767cb065f77a27a1d8bcf1c6b",
-      "wallet": "0x8d594416821aca329a18C9C9a25f8B1DE6f3e297",
-      "policy": "3dd19d31530cfed5c15eaf2ebf2afba0774413571a296dd5b8da45515214b5dd",
-      "protocolCommit": "4d8916ad5c9fe1380514749e3148013db2aa4522",
-      "evidenceKind": "ratchet",
-      "verification": "verified",
-      "title": "Verify batched decimal pairs and object fields at 4,347 cycles/kB",
-      "status": "provisional",
-      "points": "0",
-      "impact": null,
-      "dependencies": [
-        "pr-26-43b7a55a2edb-d77c18c471c5"
-      ],
-      "report": "reports/pr-28-122f668fc3d5-609e80a9631a.json",
-      "run": "https://github.com/MuncleUscles/rattle-json-ratchets/actions/runs/50500978040",
-      "updatedAt": "2026-12-19T15:55:14.902Z",
-      "commentId": 7869994564,
-      "githubAuthorId": 7331668,
-      "prCreatedAt": "2026-12-19T15:47:26Z",
-      "needsResume": true
     },
     {
       "id": "pr-26-43b7a55a2edb-d77c18c471c5",
