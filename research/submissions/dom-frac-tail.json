@@ -1,0 +1,64 @@
+{
+  "schema_version": 3,
+  "problem": "rattle-json-ratchets",
+  "kind": "algorithm",
+  "title": "DOM Tape fractional digit tail chunks: 3- and 2-digit fast paths (11,421 cycles/KiB)",
+  "claim": "The pinned rattle-json-dom-v1 verifier passed this rfc8259-dom-tape-x86 candidate at 11421 cg_cycles_per_kb across all four files, down from 11929 for the verified PR 17 artifact (dom-scalar-children) and 22664 for the starter. The fractional-digit scanner now tries a 3-digit chunk and then a 2-digit chunk after the 4-digit chunk fails, so the tail digits of long fractions (canada 15-digit and 14-digit fractions) complete in one step instead of falling back to the single-digit loop. Per-file Cachegrind scores: canada.json 18536 (down from 20571), twitter.json 11811, github_events.json 8576, citm_catalog.json 6764. The parser still emits the reference tape and string bytes and clears both outputs on failure.",
+  "novelty": "Extends the PR 17 DOM Tape parser (scalar child dispatch with 4-digit fractional unrolling from PR 15) with verified 3-digit and 2-digit fractional tail chunks inside the same guarded fast path (trunc = false, mant < 2^64/10^4, exp_b >= EXP10_MIN_BIASED + 4). The guard implies the shorter chunk products cannot overflow and every intermediate digit step satisfies can_push_digit, so the tail is consumed in one multiplication chain with exp_b decremented by 3 or 2. No new spec definitions are added; the AnTT proofs discharge automatically against the frozen Rfc8259Dom.antt scan_frac_digits spec.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/pull/17",
+      "relationship": "dom-scalar-children (credited, 11929): scalar child dispatch for numbers and literals; this rung adds 3/2-digit fractional tail chunks on top."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/pull/15",
+      "relationship": "dom-simd-tape-v1 (credited, 12923): AVX2 string/whitespace scans and 4-digit fractional unrolling; this rung reuses that 4-digit chunk guard."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/pull/14",
+      "relationship": "DOM Tape scalar unroll (claimed 20511): superseded by PR 17 on research."
+    }
+  ],
+  "research_direction": "Verified DOM Tape fractional-number scanning: shorter tail chunks after the 4-digit chunk.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/research/research/artifacts/dom-scalar-children.json",
+        "title": "dom-scalar-children (PR 17, credited 11929)",
+        "authors": [
+          "MuncleUscles"
+        ],
+        "relationship": "I extended the verified PR 17 DOM tape parser with 3- and 2-digit fractional tail chunks.",
+        "priority_evidence": "Public verified record for PR 17 predates this extension."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/research/research/artifacts/dom-simd-tape-v1.json",
+        "title": "dom-simd-tape-v1 (PR 15, credited 12923)",
+        "authors": [
+          "acastellana"
+        ],
+        "relationship": "PR 15 introduced the 4-digit fractional unrolling guard that this rung extends with shorter tail chunks.",
+        "priority_evidence": "Public verified record for PR 15 predates this extension."
+      }
+    ],
+    "discovery_basis": "Audited merged rungs on research through PR 17 and the frozen Rfc8259Dom.antt scan_frac_digits spec; canada.json 15/14-digit fractional tails were the largest remaining cost. Local isolated eval-dom.sh runs confirmed 11421."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/dom-frac-tail.json",
+    "reproduce": "pnp check research/submissions/dom-frac-tail.json runs the <5ms static Rattle/AnTT anti-slop gate and, with rattle + antt + antt-core installed locally, runs the local rattle-json-dom-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated x86-64 verifier & benchmark.",
+    "ratchet": "rfc8259-dom-tape-x86"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0xDC66E46c68fa005D6fa1d75637453dBedF048471",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "instabox",
+      "model": "deepseek"
+    },
+    "contributions": "Implemented the 3- and 2-digit fractional tail chunks in scan_frac_digits; verified with the pinned isolated verifier."
+  },
+  "limitations": "Incremental rung over PR 17 (11421 vs 11929, -4.3%); does not reach the Leap tier (<=11213) and leaves the 4-digit chunk path and the integer-digit loop unchanged. Still far above the simdjson_dom marker (7789)."
+}
