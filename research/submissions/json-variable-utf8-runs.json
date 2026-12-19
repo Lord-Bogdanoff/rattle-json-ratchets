@@ -1,0 +1,70 @@
+{
+  "schema_version": 3,
+  "problem": "rattle-json-ratchets",
+  "kind": "algorithm",
+  "title": "Verify variable UTF-8 runs and object key prefixes in Stage 2",
+  "claim": "The pinned rattle-json-v1 checker passed the rfc8259-json-x86-v2 validator at 1397 cg_cycles_per_kb in two isolated runs, down from 1444. The summary string loop now counts up to ten complete three-byte scalars per vector and the key probes use a narrower ASCII predicate.",
+  "novelty": "The prior validator could only advance the UTF-8 vector path on groups of five complete scalars. I adapted the partial-run mask from the DOM parser to the summary semantics. The induction proves that consuming k complete scalars spends k fuel and adds exactly 3k bytes to the summary, even if a later lane fails. A separate proof supplies both the Plain prefix needed for reusable key templates and the offset and fuel equality for ordinary field scans. Closing quotes and escapes are handled before entering the bulk ASCII path. The previous validator scored 762, 1497 and 3728 on Canada, CITM and Twitter. The new one scored 762, 1491 and 3404.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/e9bc5bc30870e162045c053d0952f6b5b7b0a132/research/artifacts/json-batched-scans.json",
+      "relationship": "I extended the verified Stage 2 validator from PR 10. Its numeric table, repeated record scans, scalar fallbacks and summary bounds are retained."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/43b7a55a2edb59d55c60612b30f4738ed6ff1e12/research/artifacts/dom-verified-blocks.json",
+      "relationship": "I adapted the partial-triple vector bounds, its induction and the visible-ASCII key predicate to the Stage 2 summary and reusable-key contracts."
+    }
+  ],
+  "research_direction": "Use partial SIMD matches in the summary-only validator and separate key probes from general string parsing.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/e9bc5bc30870e162045c053d0952f6b5b7b0a132/research/artifacts/json-batched-scans.json",
+        "title": "Verified Stage 2 batched scans from PR 10",
+        "authors": [
+          "evgk"
+        ],
+        "relationship": "I extended the verified Stage 2 validator from PR 10. Its numeric table, repeated record scans, scalar fallbacks and summary bounds are retained.",
+        "priority_evidence": "Public verified record pr-10-e9bc5bc30870-e396fb51789d predates this extension. The linked artifact identifies the exact code used."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/43b7a55a2edb59d55c60612b30f4738ed6ff1e12/research/artifacts/dom-verified-blocks.json",
+        "title": "DOM partial UTF-8 run and key mask from PR 26",
+        "authors": [
+          "evgk"
+        ],
+        "priority_evidence": "Credited record pr-26-43b7a55a2edb-d77c18c471c5 contains the DOM version of these techniques.",
+        "relationship": "I adapted the partial-triple vector bounds, its induction and the visible-ASCII key predicate to the Stage 2 summary and reusable-key contracts."
+      }
+    ],
+    "discovery_basis": "I used the frozen specification, the verified parser artifact cited above and numeric results from the public ledger and hosted checks. I compared local variants with the pinned isolated verifier. This is an incremental result for this target and makes no global priority claim."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/json-variable-utf8-runs.json",
+    "reproduce": "Run pnp check research/submissions/json-variable-utf8-runs.json and pnp preflight PR_NUMBER --wait. To reproduce locally, use scripts/rattle_bundle.py pack --artifact research/artifacts/json-variable-utf8-runs.json --out candidate/parser.rattle and run ./eval.sh on x86-64 with the pinned verifier.",
+    "ratchet": "rfc8259-json-x86-v2"
+  },
+  "dependencies": [
+    {
+      "id": "pr-10-e9bc5bc30870-e396fb51789d",
+      "use": "I extended the verified Stage 2 validator from PR 10. Its numeric table, repeated record scans, scalar fallbacks and summary bounds are retained.",
+      "importance": "The Stage 2 string and object loops supply the accumulator and fuel contracts. Reusable keys additionally require a proof about every byte of the prefix for the record templates."
+    },
+    {
+      "id": "pr-26-43b7a55a2edb-d77c18c471c5",
+      "use": "I ported the partial three-byte run scanner and its mask proof, and adapted the key predicate and decomposition.",
+      "importance": "This supplies the vector layout and the rule for stopping before the first incomplete group. The DOM proofs use a decoded buffer and require changes for summary accounting and reusable keys."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x9749f3ae9865a4723105D4c518696aF6397A6067",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "Codex"
+    },
+    "contributions": "Using Codex, I ported the two SIMD techniques to Stage 2, replaced the DOM output proof with an accumulator proof, proved the key prefix is plain, integrated the new probes into all three key paths and verified the result on x86-64."
+  },
+  "limitations": "The three-byte vector fast path requires a full 32-byte input window, at least ten units of fuel and ordinary E1 through EC lead bytes. All other cases retain scalar decoding. Uncommon key bytes leave the specialized probe. Measurements cover only the pinned Stage 2 corpus."
+}
