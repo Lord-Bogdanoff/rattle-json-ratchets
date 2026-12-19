@@ -11,17 +11,19 @@
       "policy": "3dd19d31530cfed5c15eaf2ebf2afba0774413571a296dd5b8da45515214b5dd",
       "protocolCommit": "4d8916ad5c9fe1380514749e3148013db2aa4522",
       "title": "Submission PR #14",
-      "status": "verifying",
+      "status": "invalid",
       "points": "0",
       "impact": null,
       "dependencies": [],
       "report": "reports/pr-14-584218c71d63-7544a76c7d6c.json",
       "run": "https://github.com/MuncleUscles/rattle-json-ratchets/actions/runs/50484118208",
-      "updatedAt": "2026-12-19T12:39:03.819Z",
+      "updatedAt": "2026-12-19T12:39:09.287Z",
       "commentId": 7866583050,
       "githubAuthorId": 143047332,
       "prCreatedAt": "2026-12-19T11:43:15Z",
-      "needsResume": true
+      "failureKind": "state",
+      "needsResume": false,
+      "decidedAt": "2026-12-19T12:39:09.287Z"
     },
     {
       "id": "pr-15-694410546907-72d8824d3980",
