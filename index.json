@@ -13,13 +13,15 @@
       "evidenceKind": "ratchet",
       "verification": "verified",
       "title": "Verify a flat object loop with fused key scanning and UTF-8 byte bounds",
-      "status": "verifying",
+      "status": "submitted",
       "points": "0",
       "impact": null,
-      "dependencies": [],
+      "dependencies": [
+        "pr-6-581ddf12d545-dac9656cbbf0"
+      ],
       "report": "reports/pr-7-1dd63d783ef4-9b3b2fae9444.json",
       "run": "https://github.com/MuncleUscles/rattle-json-ratchets/actions/runs/50463551967",
-      "updatedAt": "2026-12-19T08:43:12.625Z",
+      "updatedAt": "2026-12-19T08:43:15.296Z",
       "commentId": 7864021644,
       "githubAuthorId": 7331668,
       "prCreatedAt": "2026-12-19T08:37:08Z",
