@@ -1,0 +1,80 @@
+{
+  "schema_version": 3,
+  "problem": "rattle-json-ratchets",
+  "kind": "algorithm",
+  "title": "DOM Tape: single-guard unrolled 14/15-digit fractional fast path (10,485 cycles/KiB)",
+  "claim": "The pinned rattle-json-dom-v1 verifier passed this rfc8259-dom-tape-x86 candidate at 10485 cg_cycles_per_kb across the four corpus files, down from 11122 for the verified PR 21 artifact (dom-frac5-18467-utf8) and 22664 for the starter baseline. The fractional-digit scanner in scan_frac_digits now has a fast path for small mantissas (!trunc, mant < 18_446, exp_b >= EXP10_MIN_BIASED + 15): it checks and folds 14 fractional digits, and then a 15th if present, in a single unrolled chain with one shared overflow guard (mant <= 18_445 implies mant * 10^15 + 10^15 - 1 < 2^64, so no per-digit can_push_digit test is needed) and decrements exp_b by 14 or 15 once. Each digit is validated and immediately accumulated into the mantissa as it is loaded, so no digit values stay live across checks and the generated code has no register spills. Per-file Cachegrind scores: canada.json 15_745 (down from 18_277), twitter.json 10_706, github_events.json 8_726, citm_catalog.json 6_765. The parser still emits the exact reference tape and string bytes and clears both outputs on failure; all AnTT proof goals discharge automatically with the existing proof files.",
+  "novelty": "Extends the PR 21 DOM Tape parser (dom-frac5-utf8, 11_122) with a single-guard unrolled 14/15-digit fractional fast path placed ahead of the 5/4/3/2/1-digit chunk loop. The guard mant < 18_446 and EXP10_MIN_BIASED + 15 <= exp_b is enough to prove every intermediate Horner step can_push_digit and overflow-free (the final mantissa is at most 18_445 * 10^15 + 10^15 - 1 < 2^64), so the fast path does not re-check truncation, mantissa bounds, exponent bounds or slice lengths per chunk; the 15-digit branch is entered from the 14-digit prefix with one extra digit check. Compared with PR 21's three 5-digit chunks for 15-digit fractions, this removes two chunk-selection branch trees, two guard evaluations and the register pressure of holding digit values before the Horner fold. No new spec definitions are needed; the existing AnTT proofs are unchanged and discharge automatically.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/pull/21",
+      "relationship": "dom-frac5-utf8 (credited, 11_122): 5-digit fractional chunks and inlined 3-byte UTF-8 slice copy; this rung adds the unrolled 14/15-digit fast path on top."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/pull/20",
+      "relationship": "dom-frac-tail (credited, 11_422): 3/2-digit fractional tail chunks."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/pull/17",
+      "relationship": "dom-scalar-children (credited, 11_929): scalar child dispatch."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/pull/15",
+      "relationship": "dom-simd-tape-v1 (credited, 12_923): AVX2 string/whitespace scans and 4-digit fractional unrolling."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/main/baselines/rfc8259-dom-tape-x86/src/lib.rt",
+      "relationship": "Starter Rung 0 baseline for rfc8259-dom-tape-x86 (22_664 cg_cycles_per_kb)."
+    }
+  ],
+  "research_direction": "Verified DOM Tape fractional-digit scanning: single-guard unrolled 14/15-digit fast path for small mantissas",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/research/research/artifacts/dom-frac5-utf8.json",
+        "title": "dom-frac5-utf8 (PR 21, credited 11_122)",
+        "authors": [
+          "keyneszeng"
+        ],
+        "relationship": "Base candidate extended with the single-guard unrolled 14/15-digit fractional fast path in scan_frac_digits.",
+        "priority_evidence": "Merged into research at commit 4ce42e0 before this extension."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/research/research/artifacts/dom-frac-tail.json",
+        "title": "dom-frac-tail (PR 20, credited 11_422)",
+        "authors": [
+          "keyneszeng"
+        ],
+        "relationship": "Earlier fractional tail-chunk rung superseded by PR 21 and this rung.",
+        "priority_evidence": "Merged into research at commit 3091cc9."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/main/baselines/rfc8259-dom-tape-x86/src/lib.rt",
+        "title": "Starter Rung 0 DOM Tape parser (rfc8259-dom-tape-x86)",
+        "authors": [
+          "MuncleUscles"
+        ],
+        "relationship": "Baseline implementation extended through the credited rungs.",
+        "priority_evidence": "Enrolled in PR 13 on main at 22_664 cg_cycles_per_kb."
+      }
+    ],
+    "discovery_basis": "Per-file Cachegrind profiling of the research head candidate on canada.json: 111_126 numbers, 99.5% of them 2-3 integer digits with 14 or 15 fractional digits. The 4/5-digit chunk loop spent most instructions on repeated per-chunk guards, chunk-selection branches and digit checks, so a single-guard unrolled 14/15-digit scan with the digit fold interleaved into the checks was derived and measured with the pinned verifier."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/dom-frac14-fast.json",
+    "reproduce": "python3 -B scripts/rattle_bundle.py pack --artifact research/artifacts/dom-frac14-fast.json --out /tmp/dom.rattle && ./eval-dom.sh /tmp/dom.rattle with the pinned image prints NANOCLIMB_SCORE=10485; or pnp check research/submissions/dom-frac14-fast.json and pnp preflight PR_NUMBER --wait.",
+    "ratchet": "rfc8259-dom-tape-x86"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x787CdA6Db0ccF2acE7a04c2b2005c3094B99e10E",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "opencode"
+    },
+    "contributions": "Implemented and proved the single-guard unrolled 14/15-digit fractional fast path in scan_frac_digits on top of the PR 21 candidate, and measured it with the pinned rattle-json-dom-v1 Cachegrind evaluator."
+  },
+  "limitations": "The fast path only triggers for !trunc, mantissa below 18_446 and at least 14 remaining fraction digits; other fractions still use the 5/4/3/2/1-digit chunks. canada.json remains instruction-bound (15_745 cg_cycles_per_kb) because each fractional digit is still loaded and checked with scalar byte compares rather than SIMD digit masks, and integer digits plus array-of-pairs dispatch are not yet specialized. twitter.json and github_events.json are dominated by short strings and UTF-8/escape handling."
+}
