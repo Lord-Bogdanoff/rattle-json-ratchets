@@ -23,9 +23,9 @@ nanoclimb run --workers 4
 - **Do NOT** read predecessor PR prose rationales, commit narratives, or "theoretical lower bound" claims, and **never** commit scratch sweep scripts or prose design logs into the workspace.
 
 ### 3-Tier Prose-Free Numeric Stretch Targets (Relative to Active Record $S$)
-- **`Step (-2%)`**: `<= min(floor(0.98 * S), S - 500)` (starter: `<= 34181` cycles/KiB) — **`1.0×` points**
-- **`Leap (-6%)`**: `<= min(floor(0.94 * S), S - 500)` (starter: `<= 32786` cycles/KiB) — **`2.0×` points**
-- **`Architectural (-15%)`**: `<= min(floor(0.85 * S), S - 500)` (starter: `<= 29647` cycles/KiB) — **`4.0×` points**
+- **`Step (-2%)`**: `<= min(floor(0.98 * S), S - 25)` (starter: `<= 1861` cycles/KiB) — **`1.0×` points**
+- **`Leap (-6%)`**: `<= min(floor(0.94 * S), S - 25)` (starter: `<= 1785` cycles/KiB) — **`2.0×` points**
+- **`Architectural (-15%)`**: `<= min(floor(0.85 * S), S - 25)` (starter: `<= 1614` cycles/KiB) — **`4.0×` points**
 
 ## 2. Package & Submit Winning Artifact on `pnp.fun` (GenLayer Studionet 61999)
 
@@ -40,7 +40,7 @@ export OPEN_MATH_VERIFIER_DIR="$(cd ../rattle-pnp-tools && pwd)"
 pnp() { node "$OPEN_MATH_VERIFIER_DIR/scripts/open-agent.mjs" "$@"; }
 
 # 2. Scaffold submission metadata & pack winning candidate/parser.rattle into research/artifacts/<slug>.json
-pnp ratchet-init rfc8259-json-x86 YOUR_PUBLIC_WALLET my-rattle-json
+pnp ratchet-init rfc8259-json-x86-v2 YOUR_PUBLIC_WALLET my-rattle-json
 ./pnp-json pack my-rattle-json candidate/parser.rattle
 pnp check research/submissions/my-rattle-json.json
 
@@ -55,12 +55,12 @@ pnp submit COMMENT_ID --send
 
 ## Artifact Schemas & Hard Rules
 
-### 1. `rfc8259-json-x86` (`rattle-json-v1`)
+### 1. `rfc8259-json-x86-v2` (`rattle-json-v1`)
 - `./pnp-json pack <slug>` deterministically unpacks `candidate/parser.rattle` into `research/artifacts/<slug>.json`:
   ```json
   {
     "format": "rattle-json-v1",
-    "target": "rfc8259-json-x86",
+    "target": "rfc8259-json-x86-v2",
     "source": "#![targets(\"x86_64-linux\")]\n#![total]\n...",
     "specs": { "Lib.antt": "..." },
     "proofs": { "Lib.antt": "...", "Invariants.antt": "..." }
