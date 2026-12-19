@@ -13,7 +13,7 @@
       "evidenceKind": "ratchet",
       "verification": "verified",
       "title": "Count nested numeric arrays in one pass with a verified row invariant",
-      "status": "submitted",
+      "status": "provisional",
       "points": "0",
       "impact": null,
       "dependencies": [
@@ -21,7 +21,7 @@
       ],
       "report": "reports/pr-6-581ddf12d545-dac9656cbbf0.json",
       "run": "https://github.com/MuncleUscles/rattle-json-ratchets/actions/runs/50463551967",
-      "updatedAt": "2026-12-19T08:30:25.899Z",
+      "updatedAt": "2026-12-19T08:30:28.271Z",
       "commentId": 7863846627,
       "githubAuthorId": 7331668,
       "prCreatedAt": "2026-12-19T08:22:46Z",
