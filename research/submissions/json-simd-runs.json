@@ -1,0 +1,58 @@
+{
+  "schema_version": 3,
+  "problem": "rattle-json-ratchets",
+  "kind": "algorithm",
+  "title": "Verified SIMD scans for digits, spaces and strings with a counted numeric array parser",
+  "claim": "On the pinned rfc8259-json-x86 benchmark, the local rattle-json-v1 evaluator gives 5,483 cg_cycles_per_kb, down 6,033 (52.39%) from the credited 11,516. The individual scores fall from 13,413 to 8,673 on twitter.json, 8,282 to 4,659 on citm_catalog.json and 13,466 to 5,219 on canada.json. The total parse_json function still proves MatchesSummary against the frozen parse_summary. Both AnTT kernels, the conformance suite and the corpus mutations passed locally.",
+  "novelty": "The previous parser checked plain ASCII one byte at a time and recovered decoded length from the suffix. Here a signed 32-lane byte comparison catches both control and high-bit bytes. Quote and backslash masks complete the stop condition. The proof connects the first stop to the scalar decoder with its exact accumulator and remaining fuel. A separate 16-lane wrapping subtraction maps only ASCII digits into 0 through 9, and a 32-lane scan skips consecutive spaces after a whitespace byte. Each scan proves that dropping the prefix preserves the appropriate scalar result. For nested compact numeric arrays, a loop checks each complete number and separator while deriving the count from consumed fuel. It constructs one summary at the closing bracket. The success lemma relates that summary and unconsumed suffix to parse_value at the original depth and fuel. If the scan cannot finish, the ordinary parser restarts on the original slice. The changes work together on general inputs without fixed array sizes or corpus-specific constants.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/5718e4afc92dbf427d491377a39ba904c516c76a/research/artifacts/json-ascii-prefix-length.json",
+      "relationship": "The credited parser supplies the scalar number grammar, the prefix length invariant, the child dispatch and the general recursive fallback. The new block scans and compact array proof extend that implementation."
+    },
+    {
+      "reference": "https://github.com/anthropics/rattle/tree/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/tests/prover/vectors",
+      "relationship": "The pinned Rattle vector examples document the operations and proof interface used for slice loads, lane comparisons and masks."
+    }
+  ],
+  "research_direction": "Prove SIMD prefix scans and eliminate per-element summary construction in compact numeric arrays",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/5718e4afc92dbf427d491377a39ba904c516c76a/research/artifacts/json-ascii-prefix-length.json",
+        "title": "Credited RFC 8259 parser artifact from PR 3",
+        "authors": [
+          "MuncleUscles"
+        ],
+        "relationship": "This is the direct code parent. It provides the scalar parser, the specification bridge, and the existing invariant that plain ASCII consumes one input byte per decoded byte.",
+        "priority_evidence": "The research tree at 5718e4afc92dbf427d491377a39ba904c516c76a includes the artifact credited as pr-3-46e7117b1c3b-9d31f8b1f0bf with a score of 11,516."
+      }
+    ],
+    "discovery_basis": "Used the frozen specification, code-only relay, credited numeric history and Rattle and AnTT language examples. Parallel experiments compared digit classification, space skipping, string scanning and child parsing against the credited code. The novelty comparison is limited to that code and the recorded scores. No global priority claim is made."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/json-simd-runs.json",
+    "reproduce": "From the arena checkout with the pinned pnp.fun verifier and image, save the submitted artifact locally, then run python3 -B scripts/rattle_bundle.py pack --artifact research/artifacts/json-simd-runs.json --out /tmp/json-simd-runs.rattle followed by ./eval.sh /tmp/json-simd-runs.rattle. Check NANOCLIMB_SCORE and the per-file cg_cycles_per_kb values. The hosted preflight checks the PR artifact directly.",
+    "ratchet": "rfc8259-json-x86"
+  },
+  "dependencies": [
+    {
+      "id": "pr-3-46e7117b1c3b-9d31f8b1f0bf",
+      "use": "Extended its verified parser and proofs directly. The new scanners reuse its number grammar, string length accounting, scalar decoder and general recursive child parser.",
+      "importance": "The earlier parser supplies the semantics-preserving fallback for every input outside the optimized cases. Its recorded result and the same code measured locally provide the 11,516 comparison point."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x8d594416821aca329a18C9C9a25f8B1DE6f3e297",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "gpt-6",
+      "harness": "codex",
+      "workflow": "Parallel proof and benchmark experiments with joint verification"
+    },
+    "contributions": "Codex agents developed the Rattle scans, counted numeric array loop and AnTT proofs in parallel. The combined candidate was selected by local measurements, checked against the original specification, and packaged as a single extension for evgk."
+  },
+  "limitations": "The measurement is the pinned x86-64-v3 Cachegrind model across the three specified files. Wall-clock throughput depends on the machine and input. A late nonnumeric item or whitespace in a compact array can cause a second pass through its prefix. Short slices use scalar handling. The proof establishes functional equivalence under the frozen fuel and depth rules. The measured score remains 3,983 above the 1,500 hard bound."
+}
