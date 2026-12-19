@@ -1,0 +1,54 @@
+{
+  "schema_version": 3,
+  "problem": "rattle-json-ratchets",
+  "kind": "algorithm",
+  "title": "Verify reusable SIMD layouts for JSON rows, records and UTF-8 runs",
+  "claim": "The local rattle-json-v1 verifier measured 1,899 cg_cycles_per_kb on rfc8259-json-x86, a reduction of 1,712 (47.41%) relative to the credited 3,611 in PR 7. The per-file changes were twitter.json from 6,381 to 5,154, citm_catalog.json from 2,949 to 1,867, canada.json from 3,341 to 1,011. The parser learns decimal column layouts and the invariant parts of a record from each array, then checks every subsequent row against those local templates. It also validates blocks of UTF-8 in strings. The unchanged parse_json contract proves MatchesSummary against the frozen RFC 8259 parser. Both AnTT kernels, conformance tests and corpus mutations passed locally.",
+  "novelty": "The earlier loops dispatched individual numbers and fields. This parser proves when an entire row can advance the reference parse. Each decimal column has a 32-lane interval mask for its sign, whole width, point and fraction. Punctuation is included in the masks. The first failing lane identifies an endpoint only after a complete fraction, and the caller validates the closing delimiter. AnTT composes two decimal proofs with sign and punctuation lemmas. After a successful fallback row, both templates can change. A second proof splits a two-field object around a variable positive integer. Overlapping vector comparisons cover every byte of the fixed fragments from the first object. Only the integer needs rescanning when both fragments agree. The induction proves the summary and remaining input for the series, including key lengths, depth and fuel. For strings, a separate induction justifies taking five ordinary three-byte UTF-8 scalars at once. All reuse is local to the current parse.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/cafcafc4dc29c9cce37ca3031eff52f67bb91c5b/research/artifacts/json-flat-records.json",
+      "relationship": "The parser from PR 7 supplies the credited flat-record, numeric-table and UTF-8 parser. This extends its exact-suffix contracts to adaptive decimal masks, object fragments surrounding a variable field, and a block of Unicode scalars."
+    }
+  ],
+  "research_direction": "Derive local grammar checks from parsed input and prove exact suffix reuse across changing values",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/cafcafc4dc29c9cce37ca3031eff52f67bb91c5b/research/artifacts/json-flat-records.json",
+        "title": "Credited Rattle parser and AnTT proofs from PR 7",
+        "authors": [
+          "evgk"
+        ],
+        "relationship": "The parser from PR 7 supplies the credited flat-record, numeric-table and UTF-8 parser. This extends its exact-suffix contracts to adaptive decimal masks, object fragments surrounding a variable field, and a block of Unicode scalars.",
+        "priority_evidence": "The canonical research tree at cafcafc4dc29c9cce37ca3031eff52f67bb91c5b contains the parent artifact. GenLayer recorded pr-7-1dd63d783ef4-9b3b2fae9444 at 3,611 cg_cycles_per_kb."
+      }
+    ],
+    "discovery_basis": "The agents used the credited parser code, frozen specification, Rattle and AnTT language references and quantitative measurements. The comparison is local to this code lineage and the pinned benchmark. It makes no global priority claim."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/json-verified-templates.json",
+    "reproduce": "In the arena checkout with the pinned verifier and image, place the artifact at research/artifacts/json-verified-templates.json. Run python3 -B scripts/rattle_bundle.py pack --artifact research/artifacts/json-verified-templates.json --out /tmp/json-verified-templates.rattle then ./eval.sh /tmp/json-verified-templates.rattle. Compare NANOCLIMB_SCORE and per-file cg_cycles_per_kb with the parent evaluated in the same environment.",
+    "ratchet": "rfc8259-json-x86"
+  },
+  "dependencies": [
+    {
+      "id": "pr-7-1dd63d783ef4-9b3b2fae9444",
+      "use": "Used the complete verified parent, including the digit, array, field, scalar and summary contracts. Its general recursive paths cover inputs outside the new proofs.",
+      "importance": "The parent establishes the exact suffix and bounded counts after a single element. The new proofs use these interfaces to replace several parsing steps and resume the same outer loop."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x8d594416821aca329a18C9C9a25f8B1DE6f3e297",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "gpt-6",
+      "harness": "codex",
+      "workflow": "Parallel Rattle and AnTT implementation, proof and benchmark experiments"
+    },
+    "contributions": "Codex agents implemented the layout selectors, interval comparisons, fixed-fragment reuse, variable-field and Unicode scanners. They proved the local grammar and suffix lemmas and loop invariants, compared variants and verified the combined artifact for evgk. They also ran 14,799 extra comparisons against the parent binary."
+  },
+  "limitations": "Pair masks target two or three whole digits per decimal. The record path requires two fields with a variable positive integer, a fixed literal or empty container, and two matching 64–96 byte fragments. Other layouts can take the fallback and revisit a prefix. The UTF-8 block path covers lead bytes E1 through EC and validates both continuations. The score applies to the pinned x86-64-v3 Cachegrind model. It remains 399 above the 1,500 hard bound."
+}
