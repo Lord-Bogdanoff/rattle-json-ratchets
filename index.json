@@ -1,6 +1,29 @@
 {
   "entries": [
     {
+      "id": "pr-44-a6210a1a4a32-555608765ec6",
+      "contract": "0x2D956e2DDa1bd525E76bB66223e597CB91221c60",
+      "chainId": 61999,
+      "repository": "MuncleUscles/rattle-json-ratchets",
+      "pr": 44,
+      "head": "a6210a1a4a3230e579616f365038b6f99099318e",
+      "wallet": "0x30D9B47fa69C0De33A22388f260e2d7a945Df12d",
+      "policy": "3dd19d31530cfed5c15eaf2ebf2afba0774413571a296dd5b8da45515214b5dd",
+      "protocolCommit": "4d8916ad5c9fe1380514749e3148013db2aa4522",
+      "title": "Submission PR #44",
+      "status": "verifying",
+      "points": "0",
+      "impact": null,
+      "dependencies": [],
+      "report": "reports/pr-44-a6210a1a4a32-555608765ec6.json",
+      "run": "https://github.com/MuncleUscles/rattle-json-ratchets/actions/runs/50535807650",
+      "updatedAt": "2026-12-19T20:35:52.038Z",
+      "commentId": 7874242910,
+      "githubAuthorId": 210433656,
+      "prCreatedAt": "2026-12-19T20:26:36Z",
+      "needsResume": true
+    },
+    {
       "id": "pr-42-6ec6a3167547-fd5ec4d811bc",
       "contract": "0x2D956e2DDa1bd525E76bB66223e597CB91221c60",
       "chainId": 61999,
