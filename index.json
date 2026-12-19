@@ -13,7 +13,7 @@
       "evidenceKind": "ratchet",
       "verification": "verified",
       "title": "Verify and copy complete UTF-8 runs into the DOM string buffer",
-      "status": "submitted",
+      "status": "provisional",
       "points": "0",
       "impact": null,
       "dependencies": [
@@ -23,7 +23,7 @@
       ],
       "report": "reports/pr-25-e89bf8fbfd0f-6a74fd25e40f.json",
       "run": "https://github.com/MuncleUscles/rattle-json-ratchets/actions/runs/50500978040",
-      "updatedAt": "2026-12-19T15:23:18.636Z",
+      "updatedAt": "2026-12-19T15:23:21.623Z",
       "commentId": 7869523684,
       "githubAuthorId": 2372232,
       "prCreatedAt": "2026-12-19T15:14:59Z",
