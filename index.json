@@ -13,19 +13,25 @@
       "evidenceKind": "ratchet",
       "verification": "verified",
       "title": "Verify global Slots cursors with register-held loops at 2,468 cycles/kB",
-      "status": "provisional",
-      "points": "0",
+      "status": "credited",
+      "points": "325",
+      "awardBudget": "325",
+      "initialPaid": "260",
+      "impactReserve": "65",
+      "reserveReturned": "65",
+      "reserveSettled": true,
       "impact": null,
       "dependencies": [
         "pr-41-5811260e19ae-f8ab3b804018"
       ],
       "report": "reports/pr-44-a6210a1a4a32-555608765ec6.json",
       "run": "https://github.com/MuncleUscles/rattle-json-ratchets/actions/runs/50535807650",
-      "updatedAt": "2026-12-19T20:42:50.030Z",
+      "updatedAt": "2026-12-19T20:42:52.934Z",
       "commentId": 7874242910,
       "githubAuthorId": 210433656,
       "prCreatedAt": "2026-12-19T20:26:36Z",
-      "needsResume": true
+      "needsResume": true,
+      "decidedAt": "2026-12-19T20:42:52.934Z"
     },
     {
       "id": "pr-42-6ec6a3167547-fd5ec4d811bc",
