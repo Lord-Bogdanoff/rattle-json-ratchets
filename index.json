@@ -13,19 +13,25 @@
       "evidenceKind": "ratchet",
       "verification": "verified",
       "title": "Verify block decoding for decimal, UTF-8 and member scans at 6,532 cycles/kB",
-      "status": "provisional",
-      "points": "0",
+      "status": "credited",
+      "points": "1200",
+      "awardBudget": "1200",
+      "initialPaid": "960",
+      "impactReserve": "240",
+      "reserveReturned": "240",
+      "reserveSettled": true,
       "impact": null,
       "dependencies": [
         "pr-21-f2a2202caf58-19eeb38767e6"
       ],
       "report": "reports/pr-26-43b7a55a2edb-d77c18c471c5.json",
       "run": "https://github.com/MuncleUscles/rattle-json-ratchets/actions/runs/50500978040",
-      "updatedAt": "2026-12-19T15:37:12.530Z",
+      "updatedAt": "2026-12-19T15:37:15.466Z",
       "commentId": 7869588525,
       "githubAuthorId": 7331668,
       "prCreatedAt": "2026-12-19T15:20:22Z",
-      "needsResume": true
+      "needsResume": true,
+      "decidedAt": "2026-12-19T15:37:15.466Z"
     },
     {
       "id": "pr-25-e89bf8fbfd0f-6a74fd25e40f",
