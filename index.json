@@ -13,13 +13,15 @@
       "evidenceKind": "ratchet",
       "verification": "verified",
       "title": "Accumulate JSON summaries in place, check two 41-byte coordinate rows per pair and resume SIMD ASCII scans after escapes",
-      "status": "verifying",
+      "status": "submitted",
       "points": "0",
       "impact": null,
-      "dependencies": [],
+      "dependencies": [
+        "pr-9-7bca8fa64f0b-08508cd9783c"
+      ],
       "report": "reports/pr-12-4a06b6445554-5524c3f23ebc.json",
       "run": "https://github.com/MuncleUscles/rattle-json-ratchets/actions/runs/50476592907",
-      "updatedAt": "2026-12-19T10:34:12.770Z",
+      "updatedAt": "2026-12-19T10:34:15.923Z",
       "commentId": 7865432812,
       "githubAuthorId": 4104509,
       "prCreatedAt": "2026-12-19T10:28:08Z",
