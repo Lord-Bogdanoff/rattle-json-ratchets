@@ -1,0 +1,47 @@
+{
+  "schema_version": 3,
+  "problem": "rattle-json-ratchets",
+  "kind": "algorithm",
+  "title": "AVX2 u8x32 string & whitespace scans, bulk slice copy, and 4-digit fractional unrolling for DOM Tape (12,923 cyc/KiB)",
+  "claim": "The local rattle-json-dom-v1 verifier measured 12,923 cg_cycles_per_kb on rfc8259-dom-tape-x86, a reduction of 9,741 cycles/KiB (-43.0%) from the 22,664 starter baseline, clearing the 4.0x Architectural (-15%, <= 19,264) tier and surpassing Rust serde_json Flat Tape (19,885). Per-file Cachegrind scores: citm_catalog.json 6,826 (down from 15,586, 3.07 GB/s native), github_events.json 8,758 (down from 24,315, 1.42 GB/s native), twitter.json 12,393 (down from 23,060, 1.38 GB/s native), and canada.json 23,717 (down from 27,695, 0.68 GB/s native). The parser adds verified 32-byte AVX2 u8x32 string scanning (ascii_prefix + scan_string_into) that bulk-copies plain ASCII runs via Vec::extend_from_slice and returns directly on closing quotes, 32-byte AVX2 whitespace skipping (space_prefix + skip_ws with fast >0x20 early exit), 4-digit fractional mantissa unrolling in scan_frac_digits, fast non-truncating integer digit accumulation, and aggressive hot/cold inlining. The unchanged parse_dom_into contract proves MatchesDom against the frozen Rfc8259Dom.antt specification, and both AnTT kernels (judge and Lean-proved kernel) passed locally.",
+  "novelty": "Extends the starter Rung 0 DOM Tape parser with verified 32-byte SIMD prefix scans over the mutable string arena: ascii_prefix proves that a signed i8x32 < 32 | quote | slash mask matches the exact plain-ASCII prefix of parse_string_body_into while appending take k s via Vec::extend_from_slice, and space_prefix proves 32-byte SIMD space skipping for skip_ws. Combined with 4-digit unrolled fractional digit accumulation and hot/cold inlining, this eliminates byte-by-byte string pushing and cuts equal-weight 4-file Cachegrind cycles/KiB by 43.0%.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/main/baselines/rfc8259-dom-tape-x86/src/lib.rt",
+      "relationship": "Starter Rung 0 baseline for rfc8259-dom-tape-x86 (22,664 cg_cycles_per_kb). This submission optimizes it with verified AVX2 u8x32 string and whitespace scans, bulk extend_from_slice string arena writes, and unrolled fractional digit scanning."
+    }
+  ],
+  "research_direction": "Verified AVX2 SIMD string-arena materialization and unrolled decimal scanning for RFC 8259 DOM Tape parsing",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/main/baselines/rfc8259-dom-tape-x86/src/lib.rt",
+        "title": "Starter Rung 0 DOM Tape parser (rfc8259-dom-tape-x86)",
+        "authors": [
+          "MuncleUscles"
+        ],
+        "relationship": "Baseline implementation extended with verified SIMD scans and unrolled number parsing.",
+        "priority_evidence": "Enrolled in PR #13 on main at 22,664 cg_cycles_per_kb."
+      }
+    ],
+    "discovery_basis": "Per-file Cachegrind profiling of the Rung 0 DOM Tape baseline against the frozen Rfc8259Dom.antt specification using Rattle portable core::simd::u8x32 intrinsics and AnTT proofs."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/dom-simd-tape-v1.json",
+    "reproduce": "python3 -B scripts/rattle_bundle.py pack --artifact research/artifacts/dom-simd-tape-v1.json --out /tmp/dom.rattle && ./eval-dom.sh /tmp/dom.rattle with the pinned image; or pnp check research/submissions/dom-simd-tape-v1.json / pnp preflight PR --wait.",
+    "ratchet": "rfc8259-dom-tape-x86"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x495972dba6258A483490F69717a785982b810E3C",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "cursor",
+      "workflow": "Rattle/AnTT edits with proof checks and pinned Cachegrind scoring"
+    },
+    "contributions": "The agent working for acastellana implemented and proved the AVX2 u8x32 string and whitespace prefix scans, bulk extend_from_slice string-arena writes, 4-digit fractional mantissa unrolling, and hot/cold inlining for rfc8259-dom-tape-x86, and benchmarked the variants."
+  },
+  "limitations": "Numeric parsing on canada.json (23,717 cg_cycles_per_kb) still uses recursive parse_value calls per coordinate element and scalar 1-to-4-digit loops rather than inline array-of-numbers leaf dispatch or SIMD decimal scanning; strings with escapes or multibyte UTF-8 fall back to the scalar byte loop after the initial 32-byte ASCII prefix."
+}
