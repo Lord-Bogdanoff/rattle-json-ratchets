@@ -13,19 +13,25 @@
       "evidenceKind": "ratchet",
       "verification": "verified",
       "title": "Verify decimal pairs and a pending array close at 2,754 cycles/kB",
-      "status": "provisional",
-      "points": "0",
+      "status": "credited",
+      "points": "225",
+      "awardBudget": "225",
+      "initialPaid": "180",
+      "impactReserve": "45",
+      "reserveReturned": "45",
+      "reserveSettled": true,
       "impact": null,
       "dependencies": [
         "pr-36-38e4f4ff9a3a-8b1aa1f42539"
       ],
       "report": "reports/pr-41-5811260e19ae-f8ab3b804018.json",
       "run": "https://github.com/MuncleUscles/rattle-json-ratchets/actions/runs/50521500671",
-      "updatedAt": "2026-12-19T19:25:19.760Z",
+      "updatedAt": "2026-12-19T19:25:22.576Z",
       "commentId": 7873143213,
       "githubAuthorId": 7331668,
       "prCreatedAt": "2026-12-19T19:12:39Z",
-      "needsResume": true
+      "needsResume": true,
+      "decidedAt": "2026-12-19T19:25:22.576Z"
     },
     {
       "id": "pr-40-d0d4db5d4f7f-b9a8ae5bc75b",
