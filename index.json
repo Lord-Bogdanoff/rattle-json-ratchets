@@ -1,6 +1,34 @@
 {
   "entries": [
     {
+      "id": "pr-31-191d8ac71999-b5a4ff18d4d2",
+      "contract": "0x2D956e2DDa1bd525E76bB66223e597CB91221c60",
+      "chainId": 61999,
+      "repository": "MuncleUscles/rattle-json-ratchets",
+      "pr": 31,
+      "head": "191d8ac71999097286574a62abbaf8091b12f999",
+      "wallet": "0x9749f3ae9865a4723105D4c518696aF6397A6067",
+      "policy": "3dd19d31530cfed5c15eaf2ebf2afba0774413571a296dd5b8da45515214b5dd",
+      "protocolCommit": "4d8916ad5c9fe1380514749e3148013db2aa4522",
+      "evidenceKind": "ratchet",
+      "verification": "verified",
+      "title": "Validate variable-width record slots and object boundaries in Stage 2",
+      "status": "provisional",
+      "points": "0",
+      "impact": null,
+      "dependencies": [
+        "pr-29-8c42249383b3-ae98b536aa4a",
+        "pr-28-122f668fc3d5-609e80a9631a"
+      ],
+      "report": "reports/pr-31-191d8ac71999-b5a4ff18d4d2.json",
+      "run": "https://github.com/MuncleUscles/rattle-json-ratchets/actions/runs/50500978040",
+      "updatedAt": "2026-12-19T16:22:21.988Z",
+      "commentId": 7870346300,
+      "githubAuthorId": 2372232,
+      "prCreatedAt": "2026-12-19T16:10:29Z",
+      "needsResume": true
+    },
+    {
       "id": "pr-30-e8cee028e10d-760d01f62cc0",
       "contract": "0x2D956e2DDa1bd525E76bB66223e597CB91221c60",
       "chainId": 61999,
@@ -58,34 +86,6 @@
       "prCreatedAt": "2026-12-19T16:08:07Z",
       "needsResume": false,
       "decidedAt": "2026-12-19T16:21:46.887Z"
-    },
-    {
-      "id": "pr-31-191d8ac71999-b5a4ff18d4d2",
-      "contract": "0x2D956e2DDa1bd525E76bB66223e597CB91221c60",
-      "chainId": 61999,
-      "repository": "MuncleUscles/rattle-json-ratchets",
-      "pr": 31,
-      "head": "191d8ac71999097286574a62abbaf8091b12f999",
-      "wallet": "0x9749f3ae9865a4723105D4c518696aF6397A6067",
-      "policy": "3dd19d31530cfed5c15eaf2ebf2afba0774413571a296dd5b8da45515214b5dd",
-      "protocolCommit": "4d8916ad5c9fe1380514749e3148013db2aa4522",
-      "evidenceKind": "ratchet",
-      "verification": "verified",
-      "title": "Validate variable-width record slots and object boundaries in Stage 2",
-      "status": "provisional",
-      "points": "0",
-      "impact": null,
-      "dependencies": [
-        "pr-29-8c42249383b3-ae98b536aa4a",
-        "pr-28-122f668fc3d5-609e80a9631a"
-      ],
-      "report": "reports/pr-31-191d8ac71999-b5a4ff18d4d2.json",
-      "run": "https://github.com/MuncleUscles/rattle-json-ratchets/actions/runs/50500978040",
-      "updatedAt": "2026-12-19T16:18:14.142Z",
-      "commentId": 7870346300,
-      "githubAuthorId": 2372232,
-      "prCreatedAt": "2026-12-19T16:10:29Z",
-      "needsResume": true
     },
     {
       "id": "pr-29-8c42249383b3-ae98b536aa4a",
