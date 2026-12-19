@@ -1,0 +1,28 @@
+{
+  "schema_version": 3,
+  "problem": "rattle-json-ratchets",
+  "kind": "algorithm",
+  "title": "Inline hot-path helpers in verified RFC 8259 JSON parser",
+  "claim": "On rfc8259-json-x86 (pinned rattle-json-v1 checker, incumbent 34879 cg_cycles_per_kb), this artifact removes per-byte and per-token call overhead by marking the 40 non-recursive helper functions #[inline(always)] (only recursive parse_value and the parse_json entry stay #[inline(never)]), targeting the Step tier at or below 34181 cg_cycles_per_kb while keeping every AnTT spec and proof term unchanged.",
+  "novelty": "The starter marks all 42 functions #[inline(never)], so the string-body loop pays a full call to parse_unescaped for every byte and every token pays calls to skip_ws, digit/escape/UTF-8 helpers and summary constructors. Inlining the non-recursive helpers eliminates that call/return and argument-marshalling overhead in the hot loops without changing the proved semantics: specs, proofs and function bodies are byte-identical apart from the inline attributes.",
+  "prior_art": [],
+  "research_direction": "Verified JSON parser codegen: hot-path inlining",
+  "provenance": {
+    "mode": "discovery",
+    "sources": [],
+    "discovery_basis": "Arena launched 2026-12-19 with zero open or merged PRs and incumbent 34879 (scores.json history [34879]); checked GitHub PR list (0 PRs) and README/AGENTS stretch targets before submitting. No earlier credited rungs exist on this target."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/rattle-json-inline-hotpath.json",
+    "reproduce": "pnp check research/submissions/rattle-json-inline-hotpath.json runs the <5ms static Rattle/AnTT anti-slop gate and, with rattle + antt + antt-core installed locally, runs the local rattle-json-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated x86-64 verifier & benchmark.",
+    "ratchet": "rfc8259-json-x86"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x21Ec313ec0fcD2E91593f5F2Eae9577e12c0112F",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "contributions": "Identified the uniform #[inline(never)] starter pattern as the dominant avoidable overhead, applied #[inline(always)] to the 40 non-recursive helpers, packed the artifact with ./pnp-json pack and validated with pnp check and hosted preflight."
+  },
+  "limitations": "Only codegen inlining changes; the byte-at-a-time parsing algorithm, specs and proofs are unchanged, so gains are bounded by call overhead and this rung does not approach the 1500 hard bound or simdjson-class throughput. Recursive parse_value remains out-of-line."
+}
