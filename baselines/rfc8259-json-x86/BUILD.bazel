@@ -1,0 +1,11 @@
+load("@rattle//bazel:rules.bzl", "rattle_library")
+
+rattle_library(
+    name = "json_candidate",
+    processor = "x86-64-v3",
+    visibility = ["//visibility:public"],
+    deps = [
+        "//spec/rattle_spec_crate:json_spec",
+        "@rattle//library/alloc",
+    ],
+)

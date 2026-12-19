@@ -1,0 +1,29 @@
+-- Re-exports the immutable RFC 8259 JSON specification (`Rfc8259.antt`) and
+-- defines the 56-byte little-endian `#[repr(C)]` wire serialization of `JsonSummary`.
+
+pub mod Rfc8259
+pub from Rfc8259 use *
+pub mod SpecLemmas
+pub from SpecLemmas use *
+pub from Rattle.core.specs.Numbers.Bits use little_endian
+
+from Prim.Native.Nat use ℕ
+from std.List use List, ◌++◌
+from std.Option use Option, none, some
+
+abbrev pub encode_summary_le : JsonSummary → List ℕ
+encode_summary_le s =
+    little_endian 8 s.nulls
+    ++ little_endian 8 s.bools
+    ++ little_endian 8 s.numbers
+    ++ little_endian 8 s.strings
+    ++ little_endian 8 s.arrays
+    ++ little_endian 8 s.objects
+    ++ little_endian 8 s.string_utf8_bytes
+
+abbrev pub summary_bytes : List ℕ → Option (List ℕ)
+summary_bytes stream =
+    elim (parse_summary stream) [
+      | some s ↦ some (encode_summary_le s)
+      | none ↦ none
+    ]

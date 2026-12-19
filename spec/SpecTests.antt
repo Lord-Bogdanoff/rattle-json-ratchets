@@ -1,0 +1,201 @@
+-- Computational RFC 8259 specification conformance suite (36 positive & negative vectors).
+-- Every test is proved purely by `refl`, exercising kernel evaluation of `parse_summary`.
+
+from Prim.Native.Nat use suc, zero, ℕ
+from Rattle.Rfc8259 use
+    bool_summary, empty_summary, null_summary, number_summary, parse_summary, string_summary
+from std.List use List, [], ◌++◌, ◌∷◌
+from std.Option use none, some
+from std.Path use refl, ◌≡◌
+
+abbrev repeat_byte : ℕ → ℕ → List ℕ
+repeat_byte zero _ = []
+repeat_byte (suc n) b = b ∷ repeat_byte n b
+
+abbrev nested_brackets : ℕ → List ℕ
+nested_brackets n = repeat_byte n b'[' ++ repeat_byte n b']'
+
+-- 1. null
+pub test_01_null : parse_summary [ b'n', b'u', b'l', b'l' ] ≡ some null_summary
+test_01_null = refl
+
+-- 2. true
+pub test_02_true : parse_summary [ b't', b'r', b'u', b'e' ] ≡ some bool_summary
+test_02_true = refl
+
+-- 3. false
+pub test_03_false : parse_summary [ b'f', b'a', b'l', b's', b'e' ] ≡ some bool_summary
+test_03_false = refl
+
+-- 4. RFC 8259 §2 whitespace wrapper (0x20, 0x09, 0x0A, 0x0D)
+pub test_04_ws_wrapped :
+    parse_summary [ 0x20, 0x09, 0x0d, 0x0a, b't', b'r', b'u', b'e', 0x0a, 0x20 ] ≡ some bool_summary
+test_04_ws_wrapped = refl
+
+-- 5. integer 0
+pub test_05_zero : parse_summary [ b'0' ] ≡ some number_summary
+test_05_zero = refl
+
+-- 6. negative zero -0
+pub test_06_neg_zero : parse_summary [ b'-', b'0' ] ≡ some number_summary
+test_06_neg_zero = refl
+
+-- 7. negative decimal with positive exponent -12.34e+56
+pub test_07_decimal_exp :
+    parse_summary [ b'-', b'1', b'2', b'.', b'3', b'4', b'e', b'+', b'5', b'6' ] ≡ some number_summary
+test_07_decimal_exp = refl
+
+-- 8. zero with leading-zero fraction and negative exponent 0.05E-02
+pub test_08_zero_frac_exp :
+    parse_summary [ b'0', b'.', b'0', b'5', b'E', b'-', b'0', b'2' ] ≡ some number_summary
+test_08_zero_frac_exp = refl
+
+-- 9. string with newline escape "a\nb" -> 3 UTF-8 bytes
+pub test_09_string_newline :
+    parse_summary [ b'"', b'a', b'\\', b'n', b'b', b'"' ] ≡ some (string_summary 3)
+test_09_string_newline = refl
+
+-- 10. all 8 single-char escapes "\"\\\/\b\f\n\r\t" -> 8 UTF-8 bytes
+pub test_10_all_simple_escapes :
+    parse_summary
+      [ b'"', b'\\', b'"', b'\\', b'\\', b'\\', b'/', b'\\', b'b', b'\\', b'f', b'\\', b'n',
+        b'\\', b'r', b'\\', b't', b'"' ]
+    ≡ some (string_summary 8)
+test_10_all_simple_escapes = refl
+
+-- 11. \u0000 escaped NUL is valid in RFC 8259 -> 1 UTF-8 byte
+pub test_11_u0000 :
+    parse_summary [ b'"', b'\\', b'u', b'0', b'0', b'0', b'0', b'"' ] ≡ some (string_summary 1)
+test_11_u0000 = refl
+
+-- 12. \u00E9 (U+00E9 'é') -> 2 UTF-8 bytes
+pub test_12_u_2byte :
+    parse_summary [ b'"', b'\\', b'u', b'0', b'0', b'E', b'9', b'"' ] ≡ some (string_summary 2)
+test_12_u_2byte = refl
+
+-- 13. \u20ac (U+20AC '€', lowercase hex) -> 3 UTF-8 bytes
+pub test_13_u_3byte :
+    parse_summary [ b'"', b'\\', b'u', b'2', b'0', b'a', b'c', b'"' ] ≡ some (string_summary 3)
+test_13_u_3byte = refl
+
+-- 14. UTF-16 surrogate pair "\uD83D\uDE00" (U+1F600) -> 4 UTF-8 bytes
+pub test_14_surrogate_pair :
+    parse_summary
+      [ b'"', b'\\', b'u', b'D', b'8', b'3', b'D', b'\\', b'u', b'D', b'E', b'0', b'0', b'"' ]
+    ≡ some (string_summary 4)
+test_14_surrogate_pair = refl
+
+-- 15. raw multi-byte UTF-8 inside string ("é😀" = C3 A9 F0 9F 98 80) -> 6 UTF-8 bytes
+pub test_15_raw_utf8 :
+    parse_summary [ b'"', 0xc3, 0xa9, 0xf0, 0x9f, 0x98, 0x80, b'"' ] ≡ some (string_summary 6)
+test_15_raw_utf8 = refl
+
+-- 16. empty containers [{}, []]
+pub test_16_empty_containers :
+    parse_summary [ b'[', b'{', b'}', b',', 0x20, b'[', b']', b']' ]
+    ≡ some (record empty_summary { arrays = 2; objects = 1 })
+test_16_empty_containers = refl
+
+-- 17. composite object {"k": [true, false, null, 42, "hi"]}
+pub test_17_composite_object :
+    parse_summary
+      [ b'{', b'"', b'k', b'"', b':', 0x20, b'[', b't', b'r', b'u', b'e', b',', b'f', b'a', b'l',
+        b's', b'e', b',', b'n', b'u', b'l', b'l', b',', b'4', b'2', b',', b'"', b'h', b'i', b'"',
+        b']', b'}' ]
+    ≡ some (record {
+        nulls = 1;
+        bools = 2;
+        numbers = 1;
+        strings = 2;
+        arrays = 1;
+        objects = 1;
+        string_utf8_bytes = 3;
+      })
+test_17_composite_object = refl
+
+-- 18. empty input -> none
+pub test_18_empty_input : parse_summary [] ≡ none
+test_18_empty_input = refl
+
+-- 19. whitespace-only input -> none
+pub test_19_ws_only : parse_summary [ 0x20, 0x09, 0x0a, 0x0d ] ≡ none
+test_19_ws_only = refl
+
+-- 20. non-RFC8259 whitespace (form feed 0x0C) -> none
+pub test_20_form_feed_rejected : parse_summary [ 0x0c, b'1' ] ≡ none
+test_20_form_feed_rejected = refl
+
+-- 21. leading zero 01 -> none
+pub test_21_leading_zero : parse_summary [ b'0', b'1' ] ≡ none
+test_21_leading_zero = refl
+
+-- 22. negative leading zero -01 -> none
+pub test_22_neg_leading_zero : parse_summary [ b'-', b'0', b'1' ] ≡ none
+test_22_neg_leading_zero = refl
+
+-- 23. leading plus +1 -> none
+pub test_23_leading_plus : parse_summary [ b'+', b'1' ] ≡ none
+test_23_leading_plus = refl
+
+-- 24. trailing decimal point 1. -> none
+pub test_24_trailing_dot : parse_summary [ b'1', b'.' ] ≡ none
+test_24_trailing_dot = refl
+
+-- 25. leading decimal point .5 -> none
+pub test_25_leading_dot : parse_summary [ b'.', b'5' ] ≡ none
+test_25_leading_dot = refl
+
+-- 26. exponent without digits 1e+ -> none
+pub test_26_empty_exp : parse_summary [ b'1', b'e', b'+' ] ≡ none
+test_26_empty_exp = refl
+
+-- 27. lone high surrogate "\uD800" -> none
+pub test_27_lone_high_surrogate :
+    parse_summary [ b'"', b'\\', b'u', b'D', b'8', b'0', b'0', b'"' ] ≡ none
+test_27_lone_high_surrogate = refl
+
+-- 28. lone low surrogate "\uDC00" -> none
+pub test_28_lone_low_surrogate :
+    parse_summary [ b'"', b'\\', b'u', b'D', b'C', b'0', b'0', b'"' ] ≡ none
+test_28_lone_low_surrogate = refl
+
+-- 29. high surrogate followed by high surrogate "\uD800\uD800" -> none
+pub test_29_high_high_surrogate :
+    parse_summary
+      [ b'"', b'\\', b'u', b'D', b'8', b'0', b'0', b'\\', b'u', b'D', b'8', b'0', b'0', b'"' ]
+    ≡ none
+test_29_high_high_surrogate = refl
+
+-- 30. unescaped control character 0x1F -> none
+pub test_30_unescaped_control : parse_summary [ b'"', 0x1f, b'"' ] ≡ none
+test_30_unescaped_control = refl
+
+-- 31. overlong 2-byte UTF-8 (0xC0 0xAF) -> none
+pub test_31_overlong_utf8 : parse_summary [ b'"', 0xc0, 0xaf, b'"' ] ≡ none
+test_31_overlong_utf8 = refl
+
+-- 32. raw WTF-8 surrogate in UTF-8 bytes (ED A0 80 = U+D800) -> none
+pub test_32_wtf8_surrogate : parse_summary [ b'"', 0xed, 0xa0, 0x80, b'"' ] ≡ none
+test_32_wtf8_surrogate = refl
+
+-- 33. trailing comma in array [1,] -> none
+pub test_33_trailing_comma_array : parse_summary [ b'[', b'1', b',', b']' ] ≡ none
+test_33_trailing_comma_array = refl
+
+-- 34. trailing comma in object {"a":1,} -> none
+pub test_34_trailing_comma_object :
+    parse_summary [ b'{', b'"', b'a', b'"', b':', b'1', b',', b'}' ] ≡ none
+test_34_trailing_comma_object = refl
+
+-- 35. trailing non-whitespace token `true false` -> none
+pub test_35_trailing_token :
+    parse_summary [ b't', b'r', b'u', b'e', 0x20, b'f', b'a', b'l', b's', b'e' ] ≡ none
+test_35_trailing_token = refl
+
+-- 36. exact MAX_DEPTH = 1024 nested arrays accepted, 1025 rejected
+pub test_36_max_depth_1024_ok :
+    parse_summary (nested_brackets 1024) ≡ some (record empty_summary { arrays = 1024 })
+test_36_max_depth_1024_ok = refl
+
+pub test_37_max_depth_1025_rejected : parse_summary (nested_brackets 1025) ≡ none
+test_37_max_depth_1025_rejected = refl

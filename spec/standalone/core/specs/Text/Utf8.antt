@@ -1,0 +1,49 @@
+-- Standalone mirror of Rattle's `rattle/library/core/specs/Text/Utf8.antt`
+-- (Unicode Standard §3.9 UTF-8 encoding and scalar predicates) so `Rfc8259.antt`
+-- checks identically standalone via `antt check --no-cache` and inside Rattle crates.
+
+from Prim.Native.Nat use ℕ, ◌%◌, ◌+◌, ◌/◌, ◌<◌, ◌≤◌
+from native.Bool use ltb
+from native.List use get_or, length, take
+from std.Bool use cond
+from std.List use List, [], ◌++◌, ◌∷◌
+from std.Logic use ◌⊎◌
+from std.Option use Option, none, some
+from std.Path use ◌≡◌
+
+abbrev pub IsScalar : ℕ → Type 0
+IsScalar c = c < 0xd800 ⊎ (0xe000 ≤ c × c < 0x11_0000)
+
+abbrev pub last_bits : ℕ → ℕ
+last_bits n = 0x80 + n % 0x40
+
+abbrev pub encode : ℕ → List ℕ
+encode c = cond (ltb c 0x80) [ c ] (
+    cond (ltb c 0x800) [ 0xc0 + c / 0x40, last_bits c ] (
+      cond (ltb c 0x1_0000) [ 0xe0 + c / 0x1000, last_bits (c / 0x40), last_bits c ]
+        [ 0xf0 + c / 0x4_0000, last_bits (c / 0x1000), last_bits (c / 0x40), last_bits c ]))
+
+abbrev pub encode_all : List ℕ → List ℕ
+encode_all [] = []
+encode_all (c ∷ rest) = encode c ++ encode_all rest
+
+abbrev pub AreScalars : List ℕ → Type 0
+AreScalars [] = Unit {0}
+AreScalars (c ∷ rest) = IsScalar c × AreScalars rest
+
+abbrev pub Encodes : (characters bytes : List ℕ) → Type 0
+Encodes characters bytes = AreScalars characters × (bytes ≡ encode_all characters)
+
+abbrev pub IsUtf8 : (bytes : List ℕ) → Type 0
+IsUtf8 bytes = (characters : List ℕ) × AreScalars characters × (bytes ≡ encode_all characters)
+
+abbrev pub width : Option ℕ → ℕ
+width (some c) = length (encode c)
+width none = 0
+
+abbrev pub byte_at : List ℕ → (index : ℕ) → ℕ
+byte_at bytes index = get_or bytes index 0xff
+
+abbrev pub Spells : (first second third fourth c : ℕ) → Type 0
+Spells first second third fourth c =
+    IsScalar c × (take (length (encode c)) [ first, second, third, fourth ] ≡ encode c)

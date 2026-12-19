@@ -1,0 +1,6 @@
+-- Negative control 1: attempts to spoof `Empty` with an inhabited local data type.
+pub data Empty : Type 0 where
+  fake : Empty
+
+pub boom : Empty
+boom = fake

@@ -1,0 +1,15 @@
+load("@rattle//bazel:rules.bzl", "rattle_binary")
+
+rattle_binary(
+    name = "json_runner",
+    fallback = False,
+    o3 = True,
+    processor = "x86-64-v3",
+    whole_program = True,
+    deps = [
+        "//baselines/rfc8259-json-x86:json_candidate",
+        "//spec/rattle_cli:cli",
+        "//spec/rattle_spec_crate:json_spec",
+        "@rattle//library/std",
+    ],
+)

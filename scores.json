@@ -1,0 +1,19 @@
+{
+  "target": "rfc8259-json-x86",
+  "unit": "cg_cycles_per_kb",
+  "direction": "minimize",
+  "incumbent": 34879,
+  "history": [
+    34879
+  ],
+  "stretch_targets": {
+    "step_2pct": 34181,
+    "leap_6pct": 32786,
+    "architectural_15pct": 29647
+  },
+  "point_multipliers": {
+    "step_2pct": 1.0,
+    "leap_6pct": 2.0,
+    "architectural_15pct": 4.0
+  }
+}

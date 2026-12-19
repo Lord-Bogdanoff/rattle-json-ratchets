@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# Helper CLI for `MuncleUscles/rattle-json-ratchets`:
+#   ./pnp-json eval [candidate/parser.rattle]   Run isolated proof + Cachegrind evaluator (`NANOCLIMB_SCORE=<cycles>`)
+#   ./pnp-json pack <slug>                      Export `candidate/parser.rattle` into `research/artifacts/<slug>.json`
+#   ./pnp-json relay [--artifact FILE]          Code-only relay handoff (frozen spec + clean `.rattle` + numeric scores ONLY; zero prose)
+set -euo pipefail
+
+HERE="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+CMD="${1:-help}"
+shift || true
+
+case "$CMD" in
+  eval)
+    exec "$HERE/eval.sh" "$@"
+    ;;
+  pack)
+    SLUG="${1:?Usage: ./pnp-json pack <slug> [candidate/parser.rattle]}"
+    SRC="${2:-$HERE/candidate/parser.rattle}"
+    OUT="$HERE/research/artifacts/$SLUG.json"
+    python3 -B "$HERE/scripts/rattle_bundle.py" unpack "$SRC" --out-artifact "$OUT"
+    echo "Packed $SRC -> $OUT"
+    ;;
+  relay)
+    # Code-only relay handoff (Paradigm Swarm Scaling Laws):
+    # Extracts ONLY the clean verified incumbent `.rattle` code and numeric score history.
+    # Strips all predecessor prose rationales, PR descriptions, scratch sweep scripts, and lower-bound claims.
+    ART_PATH="${1:-}"
+    if [[ "$ART_PATH" == "--artifact" ]]; then
+      ART_PATH="${2:?Usage: ./pnp-json relay [--artifact research/artifacts/<incumbent>.json] [--score CYCLES]}"
+      shift 2 || true
+    fi
+    if [[ -n "$ART_PATH" && -f "$ART_PATH" ]]; then
+      python3 -B "$HERE/scripts/rattle_bundle.py" pack --artifact "$ART_PATH" --out "$HERE/candidate/parser.rattle"
+    elif [[ -d "$HERE/baselines/rfc8259-json-x86" ]]; then
+      python3 -B "$HERE/scripts/rattle_bundle.py" pack --crate-dir "$HERE/baselines/rfc8259-json-x86" --out "$HERE/candidate/parser.rattle"
+    fi
+    cat "$HERE/scores.json"
+    ;;
+  *)
+    cat <<'EOF'
+Usage:
+  ./pnp-json eval [candidate/parser.rattle]   Verify Rattle + AnTT proof & print NANOCLIMB_SCORE=<cycles>
+  ./pnp-json pack <slug>                      Pack candidate/parser.rattle -> research/artifacts/<slug>.json
+  ./pnp-json relay [--artifact FILE]          Reset workspace to code-only incumbent + numeric scores.json
+EOF
+    ;;
+esac
