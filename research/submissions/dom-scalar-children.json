@@ -1,0 +1,59 @@
+{
+  "schema_version": 3,
+  "problem": "rattle-json-ratchets",
+  "kind": "algorithm",
+  "title": "Emit number and literal tokens directly for DOM container children",
+  "claim": "The pinned rattle-json-dom-v1 verifier passed this rfc8259-dom-tape-x86 candidate at 11929 cg_cycles_per_kb across all four files, down from 12923 for the verified PR 15 artifact and 22664 for the starter. The parser still emits the reference tape and string bytes and clears both outputs on failure.",
+  "novelty": "The base DOM parser re-entered the recursive value dispatcher for each child. Array elements and object values now use a verified scalar dispatcher at both the initial and subsequent positions. Numbers emit the packed word and mantissa. True, false and null emit one word. Other inputs take the general path at unchanged fuel. The new mutually recursive size measures and updated array and object proofs connect these mutations to the reference semantics. Local file scores were 20571 for Canada, 6749 for CITM, 8567 for GitHub events and 11832 for Twitter.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/694410546907bcb644565121ebe65b9233e7cfa5/research/artifacts/dom-simd-tape-v1.json",
+      "relationship": "I extended acastellana's verified DOM implementation from PR 15. It provides the SIMD scans, numeric decoder, tape layout and the original container invariants."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/d2f4d05e7745a231a757c1305c625c009b474a58/research/artifacts/json-child-dispatch-and-scans.json",
+      "relationship": "My earlier validator used child dispatch to accumulate summaries. The DOM extension adapts that idea to direct tape emission, mutable string storage and exact suffix proofs."
+    }
+  ],
+  "research_direction": "Reduce recursion and repeated dispatch while constructing the full tape and preserving buffer contents and the unconsumed suffix.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/694410546907bcb644565121ebe65b9233e7cfa5/research/artifacts/dom-simd-tape-v1.json",
+        "title": "Verified DOM tape parser from PR 15",
+        "authors": [
+          "acastellana"
+        ],
+        "relationship": "I extended acastellana's verified DOM implementation from PR 15. It provides the SIMD scans, numeric decoder, tape layout and the original container invariants.",
+        "priority_evidence": "Public verified record pr-15-694410546907-72d8824d3980 predates this extension. The linked artifact identifies the exact code used."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/d2f4d05e7745a231a757c1305c625c009b474a58/research/artifacts/json-child-dispatch-and-scans.json",
+        "relationship": "My earlier validator used child dispatch to accumulate summaries. The DOM extension adapts that idea to direct tape emission, mutable string storage and exact suffix proofs.",
+        "authors": [
+          "MuncleUscles"
+        ],
+        "title": "Earlier JSON summary child dispatcher from PR 2",
+        "priority_evidence": "Credited validator record pr-2-d2f4d05e7745-cc7eb5b0e0c1 predates the DOM target."
+      }
+    ],
+    "discovery_basis": "I used the frozen specification, the verified parser artifact cited above and numeric results from the public ledger and hosted checks. I compared local variants with the pinned isolated verifier. This is an incremental result for this target and makes no global priority claim. The verified PR 15 artifact was provisional when packaged and could not yet be a credited dependency."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/dom-scalar-children.json",
+    "reproduce": "Run pnp check research/submissions/dom-scalar-children.json and pnp preflight PR_NUMBER --wait. To reproduce locally, use scripts/rattle_bundle.py pack --artifact research/artifacts/dom-scalar-children.json --out candidate/dom_parser.rattle and run ./eval-dom.sh on x86-64 with the pinned verifier.",
+    "ratchet": "rfc8259-dom-tape-x86"
+  },
+  "dependencies": [],
+  "attribution": {
+    "wallet": "0x9749f3ae9865a4723105D4c518696aF6397A6067",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "Codex"
+    },
+    "contributions": "Using Codex, I adapted scalar dispatch to two mutable DOM buffers, implemented the child calls, updated the termination measures and AnTT proofs, and tested the parser with the pinned isolated x86-64 verifier."
+  },
+  "limitations": "String and nested container children still need the full parser. These measurements apply to the pinned four-file benchmark. They do not establish an optimal bound or performance on other machines."
+}
