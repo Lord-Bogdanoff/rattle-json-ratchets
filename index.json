@@ -13,7 +13,7 @@
       "evidenceKind": "ratchet",
       "verification": "verified",
       "title": "Verify bounded numeric slots and deferred key totals for Stage 2 record series",
-      "status": "submitted",
+      "status": "provisional",
       "points": "0",
       "impact": null,
       "dependencies": [
@@ -22,7 +22,7 @@
       ],
       "report": "reports/pr-45-38511adfc76e-4482806ff637.json",
       "run": "https://github.com/MuncleUscles/rattle-json-ratchets/actions/runs/50535807650",
-      "updatedAt": "2026-12-19T20:54:37.158Z",
+      "updatedAt": "2026-12-19T20:54:40.441Z",
       "commentId": 7874435916,
       "githubAuthorId": 2372232,
       "prCreatedAt": "2026-12-19T20:41:07Z",
