@@ -13,7 +13,7 @@
       "evidenceKind": "ratchet",
       "verification": "verified",
       "title": "Verify shared delimiters across numeric rows and indented Stage 2 fields",
-      "status": "submitted",
+      "status": "provisional",
       "points": "0",
       "impact": null,
       "dependencies": [
@@ -22,7 +22,7 @@
       ],
       "report": "reports/pr-37-4c14359d0e89-c45b19c603e9.json",
       "run": "https://github.com/MuncleUscles/rattle-json-ratchets/actions/runs/50516416805",
-      "updatedAt": "2026-12-19T18:22:01.605Z",
+      "updatedAt": "2026-12-19T18:22:04.990Z",
       "commentId": 7872274729,
       "githubAuthorId": 2372232,
       "prCreatedAt": "2026-12-19T18:12:43Z",
