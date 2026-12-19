@@ -13,19 +13,25 @@
       "evidenceKind": "ratchet",
       "verification": "verified",
       "title": "Verify object runs with separate tape and string cursors at 3,010 cycles/kB",
-      "status": "provisional",
-      "points": "0",
+      "status": "credited",
+      "points": "150",
+      "awardBudget": "150",
+      "initialPaid": "120",
+      "impactReserve": "30",
+      "reserveReturned": "30",
+      "reserveSettled": true,
       "impact": null,
       "dependencies": [
         "pr-35-e94bc19a3dcb-27d0ec4a813f"
       ],
       "report": "reports/pr-36-38e4f4ff9a3a-8b1aa1f42539.json",
       "run": "https://github.com/MuncleUscles/rattle-json-ratchets/actions/runs/50516416805",
-      "updatedAt": "2026-12-19T18:18:40.720Z",
+      "updatedAt": "2026-12-19T18:18:43.936Z",
       "commentId": 7872111837,
       "githubAuthorId": 7331668,
       "prCreatedAt": "2026-12-19T18:05:06Z",
-      "needsResume": true
+      "needsResume": true,
+      "decidedAt": "2026-12-19T18:18:43.936Z"
     },
     {
       "id": "pr-35-e94bc19a3dcb-27d0ec4a813f",
