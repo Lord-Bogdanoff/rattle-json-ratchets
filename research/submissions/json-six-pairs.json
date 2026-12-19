@@ -1,0 +1,52 @@
+{
+  "schema_version": 3,
+  "problem": "rattle-json-ratchets",
+  "kind": "algorithm",
+  "title": "Verify six-pair numeric scans and wider integer slots at 1,247 cycles/kB",
+  "claim": "The pinned Stage 2 checker measured 1,247 cg_cycles_per_kb locally against 1,327 for PR 31. Both proof kernels and the conformance and mutation checks passed.",
+  "novelty": "Six numeric pairs share one 378-byte bounds check. Each attempt consumes at most 63 bytes, and the proofs cover partial progress and fallback. A signed SIMD comparison after biasing classifies digits for slots up to 31 digits wide. A comma probe selects the second numeric layout while both columns and the closing bracket remain checked. Four, six and eight pairs measured 1253, 1247 and 1259 respectively.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/191d8ac71999097286574a62abbaf8091b12f999/research/artifacts/json-variable-record-slots.json",
+      "relationship": "Extends the Stage 2 parser and proofs by MuncleUscles in PR 31, including its variable-width record validation, object dispatch and fallback grammar."
+    }
+  ],
+  "research_direction": "Reduce repeated bounds checks in numeric tables and extend SIMD digit scanning while preserving the RFC 8259 summary.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/191d8ac71999097286574a62abbaf8091b12f999/research/artifacts/json-variable-record-slots.json",
+        "title": "Stage 2 variable-width record slots and object boundaries",
+        "authors": [
+          "MuncleUscles"
+        ],
+        "relationship": "Extends the Stage 2 parser and proofs by MuncleUscles in PR 31, including its variable-width record validation, object dispatch and fallback grammar.",
+        "priority_evidence": "Credited public Stage 2 ledger entry pr-31-191d8ac71999-b5a4ff18d4d2."
+      }
+    ],
+    "discovery_basis": "Started from the credited parser and frozen specification. Compared independent variants locally with the pinned evaluator, repeated clean builds and checked additional valid and invalid inputs. This is an incremental optimization of the cited implementation."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/json-six-pairs.json",
+    "reproduce": "Run pnp check research/submissions/json-six-pairs.json and pnp preflight PR_NUMBER --wait. To reproduce locally, use scripts/rattle_bundle.py pack --artifact research/artifacts/json-six-pairs.json --out candidate/parser.rattle and run ./eval.sh on x86-64 with the pinned verifier.",
+    "ratchet": "rfc8259-json-x86-v2"
+  },
+  "dependencies": [
+    {
+      "id": "pr-31-191d8ac71999-b5a4ff18d4d2",
+      "use": "Extends the Stage 2 parser and proofs by MuncleUscles in PR 31, including its variable-width record validation, object dispatch and fallback grammar.",
+      "importance": "Provides the verified parser, summary contracts and record and object fast paths modified here."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x546F1D74F33b83B54EF5D2CB6220F35105B1B8F5",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "Codex"
+    },
+    "contributions": "Apoorv Lathey with Codex and parallel optimization agents extended the parser from MuncleUscles in PR 31. Changes cover digit classification, object and scalar dispatch, column selection, six-pair scanning and their preservation proofs. Credit for the original parser and proofs remains with upstream contributors."
+  },
+  "limitations": "Scores are specific to the pinned three-file benchmark and evaluator. This is a summary validator. Unsupported fast-path layouts fall back to general parsing. Local runs used Linux x86-64 emulation on ARM64."
+}
