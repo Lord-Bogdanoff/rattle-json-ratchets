@@ -1,0 +1,54 @@
+{
+  "schema_version": 3,
+  "problem": "rattle-json-ratchets",
+  "kind": "algorithm",
+  "title": "Verify object runs with separate tape and string cursors at 3,010 cycles/kB",
+  "claim": "On rfc8259-dom-tape-x86 the complete parser scored 3,010 cg_cycles_per_kb locally. It saves 284 modeled cycles per 1,000 bytes (8.62%) against PR 35 at 3,294. Both AnTT kernels checked MatchesDom against the frozen specification. The official conformance and mutation checks passed.",
+  "novelty": "The array decoder now checks a run of two-member objects before committing each one. A span test on the first child is only a hint. The decoder must still prove every key, number, empty array, separator and closing brace. It validates punctuation and nine integer digits together. A successful iteration writes ten tape words and two variable-length names directly into the available buffers. A pair of initialized-prefix invariants relates the two cursors to the exact tape and decoded bytes. The proof equates the remaining array parse before and after all committed objects. A miss leaves the comma for the ordinary decoder. The general object decoder uses one pending-member relation from both the opening brace and subsequent commas. It recovers the count from the remaining recursion budget. A second loop stages decoded string bytes in spare capacity and tracks the initialized length across ASCII, UTF-8 and simple escapes. Longer integers can extend a nine-digit prefix by another validated block before resuming the ordinary truncation rules. For medium integers the decoder proves four more digits fit after the first three.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/8d2cddecfcda91de7454ad334ba3e34777c80ee7/research/artifacts/dom-verified-row-blocks.json",
+      "relationship": "PR 35 is my credited parent. I reused its complete DOM decoder, lookahead and initialized-prefix proof for numeric records, then extended that approach to variable-length keys and two independently advancing buffers."
+    }
+  ],
+  "research_direction": "Prove that advancing two independent output cursors preserves the remaining object and array parses",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/8d2cddecfcda91de7454ad334ba3e34777c80ee7/research/artifacts/dom-verified-row-blocks.json",
+        "relationship": "PR 35 is my credited parent. I reused its complete DOM decoder, lookahead and initialized-prefix proof for numeric records, then extended that approach to variable-length keys and two independently advancing buffers.",
+        "title": "Verified row decoder and initialized tape prefix in PR 35",
+        "authors": [
+          "evgk"
+        ],
+        "priority_evidence": "GenLayer credited pr-35-e94bc19a3dcb-27d0ec4a813f at 3,294 cg_cycles_per_kb. Its canonical merge is 8d2cddecfcda91de7454ad334ba3e34777c80ee7."
+      }
+    ],
+    "discovery_basis": "I profiled our previous parser and measured changes to object runs, member dispatch, numeric conversion and string writes. Codex agents developed the Rattle code and AnTT lemmas in parallel, and I verified the combined parser."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/dom-verified-object-runs.json",
+    "reproduce": "With the pinned verifier and image, run python3 -B scripts/rattle_bundle.py pack --artifact research/artifacts/dom-verified-object-runs.json --out /tmp/dom-verified-object-runs.rattle and ./eval-dom.sh /tmp/dom-verified-object-runs.rattle. Compare NANOCLIMB_SCORE with the equal-weight four-file mean.",
+    "ratchet": "rfc8259-dom-tape-x86"
+  },
+  "dependencies": [
+    {
+      "id": "pr-35-e94bc19a3dcb-27d0ec4a813f",
+      "use": "PR 35 supplies the full parser, prefix invariants and decoding primitives.",
+      "importance": "The new proofs reuse the array step, string progress and output buffer lemmas. Variable-length names require a separate cursor and a new relation to parse_array_rest."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x8d594416821aca329a18C9C9a25f8B1DE6f3e297",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "gpt-6",
+      "harness": "codex",
+      "workflow": "Parallel Rattle implementation, AnTT proofs and four-file measurements"
+    },
+    "contributions": "Codex agents implemented, proved and measured the parser for evgk. The C example and all four Rust integration tests passed. I compared 182,891 C calls with the independent Python encoder, including 88,032 rejected inputs. I also ran 27,878 of those inputs through the exact verified executable. The comparisons check acceptance and every tape word and decoded byte on success. The executable must return empty output on rejection. The tests cover mixed shapes, truncation, unusual spacing, depth and capacity boundaries. These totals include 12,618 extra cases for the object decoder. The initial local verification scored 3,010. Five more measurements of that executable gave 3,010, 3,010, 3,010, 3,010, 3,010."
+  },
+  "limitations": "The specialized run accepts a nine-digit positive integer and an empty array in that order. It requires sufficient lookahead, depth and spare storage. Other shapes, including swapped members, take the general path. The modeled score is specific to four files and x86-64-v3. Native performance depends on hardware, layout and allocation. The tape stores decimal components, while simdjson can materialize doubles. The C and Rust interfaces were built and tested separately."
+}
