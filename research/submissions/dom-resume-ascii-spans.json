@@ -1,0 +1,78 @@
+{
+  "schema_version": 3,
+  "problem": "rattle-json-ratchets",
+  "kind": "algorithm",
+  "title": "Resume SIMD copying after escapes and UTF-8 in verified DOM strings",
+  "claim": "The pinned rattle-json-dom-v1 verifier passed this rfc8259-dom-tape-x86 parser at 10120 cg_cycles_per_kb. The four file scores are 17947 for Canada, 6403 for CITM, 6266 for GitHub events and 9865 for Twitter. The verified DOM result includes the exact tape and decoded bytes.",
+  "novelty": "The PR 21 DOM parser stayed in scalar mode after encountering a non-plain byte. I generalized the ASCII progress lemma to arbitrary remaining fuel, proved the empty-prefix case separately and used the stronger contract to resume SIMD copying inside the decoder. Re-entry alone took the four-file mean from 11122 to 10615. Specializing string-valued object members took it to 10329. A fast path for one separator space and a bounded three-digit integer prefix complete the change. The full parser still handles long integers, other whitespace and nested containers. This is a separate string decoding improvement from the earlier scalar number and literal dispatch.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/f2a2202caf588b56e9ebb9e57e311d5ed061ab6d/research/artifacts/dom-frac5-utf8.json",
+      "relationship": "I extended the verified DOM parser from PR 21, including the numeric scanner, SIMD mask, UTF-8 decoder, output buffer contracts and container proofs."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/4a06b644555495c037092db5f36e4f2305a7534f/research/artifacts/json-ascii-reentry.json",
+      "relationship": "The validator already resumed ASCII scanning for length accounting. The new DOM proof relates copied bytes and the unconsumed suffix for arbitrary remaining fuel."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/1cf2c5f2c4554a475a18e37cf78cf71f5302f23d/research/artifacts/dom-scalar-children.json",
+      "relationship": "The inherited number and literal dispatcher is the context for the new member-string path. The earlier implementation left all string values to the general parser."
+    }
+  ],
+  "research_direction": "Recover bulk string processing within mixed strings while preserving exact output bytes and fuel accounting.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/f2a2202caf588b56e9ebb9e57e311d5ed061ab6d/research/artifacts/dom-frac5-utf8.json",
+        "title": "Verified DOM tape parser from PR 21",
+        "authors": [
+          "keyneszeng"
+        ],
+        "relationship": "I extended the verified DOM parser from PR 21, including the numeric scanner, SIMD mask, UTF-8 decoder, output buffer contracts and container proofs.",
+        "priority_evidence": "Public verified record pr-21-f2a2202caf58-19eeb38767e6 predates this extension. The linked artifact identifies the exact code used."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/4a06b644555495c037092db5f36e4f2305a7534f/research/artifacts/json-ascii-reentry.json",
+        "title": "Stage 2 summary validator with ASCII re-entry",
+        "authors": [
+          "acastellana"
+        ],
+        "priority_evidence": "Credited record pr-12-4a06b6445554-5524c3f23ebc predates the DOM implementation.",
+        "relationship": "The validator already resumed ASCII scanning for length accounting. The new DOM proof relates copied bytes and the unconsumed suffix for arbitrary remaining fuel."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/1cf2c5f2c4554a475a18e37cf78cf71f5302f23d/research/artifacts/dom-scalar-children.json",
+        "title": "Earlier scalar child dispatch for DOM tape",
+        "authors": [
+          "MuncleUscles"
+        ],
+        "priority_evidence": "Credited PR 17 introduced numeric and literal child dispatch before this work.",
+        "relationship": "The inherited number and literal dispatcher is the context for the new member-string path. The earlier implementation left all string values to the general parser."
+      }
+    ],
+    "discovery_basis": "I used the frozen specification, the verified parser artifact cited above and numeric results from the public ledger and hosted checks. I compared local variants with the pinned isolated verifier. This is an incremental result for this target and makes no global priority claim."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/dom-resume-ascii-spans.json",
+    "reproduce": "Run pnp check research/submissions/dom-resume-ascii-spans.json and pnp preflight PR_NUMBER --wait. To reproduce locally, use scripts/rattle_bundle.py pack --artifact research/artifacts/dom-resume-ascii-spans.json --out candidate/dom_parser.rattle and run ./eval-dom.sh on x86-64 with the pinned verifier.",
+    "ratchet": "rfc8259-dom-tape-x86"
+  },
+  "dependencies": [
+    {
+      "id": "pr-21-f2a2202caf58-19eeb38767e6",
+      "use": "I extended the verified DOM parser from PR 21, including the numeric scanner, SIMD mask, UTF-8 decoder, output buffer contracts and container proofs.",
+      "importance": "The generalized proof builds on the original mask equivalence and string copying invariant. The child parser still relies on the existing DOM tape definitions and reference parser equivalence."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x9749f3ae9865a4723105D4c518696aF6397A6067",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "Codex"
+    },
+    "contributions": "Using Codex, I generalized the AnTT proof, implemented SIMD re-entry with mutable string output, specialized object strings and short prefixes, and measured isolated variants on x86-64."
+  },
+  "limitations": "Short suffixes and exceptional characters still need scalar decoding. Results use the pinned x86-64 executable and four-input Cachegrind metric. The measurements do not establish an optimum or general throughput bound."
+}
