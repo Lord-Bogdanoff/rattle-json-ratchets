@@ -16,6 +16,16 @@ case "$CMD" in
   eval-dom)
     exec "$HERE/eval-dom.sh" "$@"
     ;;
+  eval-dom-v2)
+    exec "$HERE/eval-dom-v2.sh" "$@"
+    ;;
+  pack-dom-v2)
+    SLUG="${1:?Usage: ./pnp-json pack-dom-v2 <slug> [candidate/dom_parser.rattle]}"
+    SRC="${2:-$HERE/candidate/dom_parser.rattle}"
+    OUT="$HERE/research/artifacts/$SLUG.json"
+    python3 -B "$HERE/scripts/rattle_bundle.py" unpack "$SRC" --target "rfc8259-dom-tape-x86-v2" --out-artifact "$OUT"
+    echo "Packed $SRC -> $OUT (target: rfc8259-dom-tape-x86-v2)"
+    ;;
   pack-dom)
     SLUG="${1:?Usage: ./pnp-json pack-dom <slug> [candidate/dom_parser.rattle]}"
     SRC="${2:-$HERE/candidate/dom_parser.rattle}"
@@ -94,8 +104,10 @@ PY
   *)
     cat <<'EOF'
 Usage:
-  ./pnp-json eval-dom [candidate/dom_parser.rattle] Verify Full DOM Tape proof & print NANOCLIMB_SCORE=<cycles>
-  ./pnp-json pack-dom <slug>                        Pack candidate/dom_parser.rattle -> research/artifacts/<slug>.json
+  ./pnp-json eval-dom-v2 [candidate/dom_parser.rattle] Verify Boss Level 2 Universal 9-File DOM + ≤288 KiB ELF (`NANOCLIMB_SCORE=<cycles>`)
+  ./pnp-json pack-dom-v2 <slug>                        Pack candidate/dom_parser.rattle -> research/artifacts/<slug>.json (`rfc8259-dom-tape-x86-v2`)
+  ./pnp-json eval-dom [candidate/dom_parser.rattle]    Verify Stage 1 4-File Full DOM Tape proof & print NANOCLIMB_SCORE=<cycles>
+  ./pnp-json pack-dom <slug>                           Pack candidate/dom_parser.rattle -> research/artifacts/<slug>.json
   ./pnp-json relay-dom                              Reset candidate/dom_parser.rattle to latest credited DOM incumbent + dependency slug
   ./pnp-json eval [candidate/parser.rattle]         Verify Validator Stage 2 proof & print NANOCLIMB_SCORE=<cycles>
   ./pnp-json pack <slug>                            Pack candidate/parser.rattle -> research/artifacts/<slug>.json

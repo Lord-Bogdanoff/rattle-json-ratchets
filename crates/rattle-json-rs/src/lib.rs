@@ -6,6 +6,11 @@ use std::fmt;
 use std::slice;
 
 mod eisel_lemire;
+#[cfg(feature = "serde")]
+mod de;
+
+#[cfg(feature = "serde")]
+pub use de::{from_slice, from_str, DeserializeError};
 
 pub const TAG_SHIFT: u32 = 56;
 pub const PAYLOAD_MASK: u64 = 0x00ff_ffff_ffff_ffff;
@@ -174,8 +179,8 @@ impl<'a> DomDoc<'a> {
 
 #[derive(Clone, Copy)]
 pub struct DomNode<'a> {
-    doc: DomDoc<'a>,
-    idx: Option<usize>,
+    pub(crate) doc: DomDoc<'a>,
+    pub(crate) idx: Option<usize>,
 }
 
 impl<'a> DomNode<'a> {
@@ -310,11 +315,30 @@ impl<'a> DomNode<'a> {
 
     #[inline]
     pub fn as_f64(&self) -> Option<f64> {
-        let (neg, mant, exp10) = self.as_decimal()?;
+        let i = self.idx?;
+        if i + 1 >= self.doc.tape.len() {
+            return None;
+        }
+        let w0 = self.doc.tape[i];
+        if (w0 >> TAG_SHIFT) as u8 != TAG_NUMBER {
+            return None;
+        }
+        let payload = w0 & PAYLOAD_MASK;
+        let flags = payload >> 32;
+        let mant = self.doc.tape[i + 1];
+        if (flags & 2) != 0 {
+            let v = mant as f64;
+            return Some(if (flags & 1) != 0 { -v } else { v });
+        }
+        let exp_b = payload & 0xffff_ffff;
+        if !(EXP10_MIN_BIASED..=EXP10_MAX_BIASED).contains(&exp_b) {
+            return None;
+        }
+        let neg = (flags & 1) != 0;
+        let exp10 = (exp_b as i64 - EXP10_BIAS as i64) as i32;
         if let Some(fast) = eisel_lemire::try_fast_decimal_to_f64(neg, mant, exp10) {
             return Some(fast);
         }
-        let i = self.idx?;
         let mut out: f64 = 0.0;
         let rc = unsafe { rattle_dom_as_f64(self.doc.raw_parser, i, &mut out) };
         (rc == 0).then_some(out)
