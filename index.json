@@ -13,7 +13,7 @@
       "evidenceKind": "ratchet",
       "verification": "verified",
       "title": "Verify direct object member dispatch for Stage 2 JSON summaries",
-      "status": "submitted",
+      "status": "provisional",
       "points": "0",
       "impact": null,
       "dependencies": [
@@ -24,7 +24,7 @@
       ],
       "report": "reports/pr-42-6ec6a3167547-fd5ec4d811bc.json",
       "run": "https://github.com/MuncleUscles/rattle-json-ratchets/actions/runs/50521500671",
-      "updatedAt": "2026-12-19T19:43:05.263Z",
+      "updatedAt": "2026-12-19T19:43:08.144Z",
       "commentId": 7873463237,
       "githubAuthorId": 2372232,
       "prCreatedAt": "2026-12-19T19:34:51Z",
