@@ -13,19 +13,25 @@
       "evidenceKind": "ratchet",
       "verification": "verified",
       "title": "Derive JSON string length and remaining fuel from a shrinking ASCII slice",
-      "status": "provisional",
-      "points": "0",
+      "status": "credited",
+      "points": "325",
+      "awardBudget": "325",
+      "initialPaid": "260",
+      "impactReserve": "65",
+      "reserveReturned": "65",
+      "reserveSettled": true,
       "impact": null,
       "dependencies": [
         "pr-2-d2f4d05e7745-cc7eb5b0e0c1"
       ],
       "report": "reports/pr-3-46e7117b1c3b-9d31f8b1f0bf.json",
       "run": "https://github.com/MuncleUscles/rattle-json-ratchets/actions/runs/50458119465",
-      "updatedAt": "2026-12-19T07:31:11.751Z",
+      "updatedAt": "2026-12-19T07:31:14.446Z",
       "commentId": 7863029550,
       "githubAuthorId": 2372232,
       "prCreatedAt": "2026-12-19T07:18:48Z",
-      "needsResume": true
+      "needsResume": true,
+      "decidedAt": "2026-12-19T07:31:14.446Z"
     },
     {
       "id": "pr-2-d2f4d05e7745-cc7eb5b0e0c1",
