@@ -1,0 +1,70 @@
+{
+  "schema_version": 3,
+  "problem": "rattle-json-ratchets",
+  "kind": "algorithm",
+  "title": "Verify bounded numeric slots and deferred key totals for Stage 2 record series",
+  "claim": "The Stage 2 parser returns the specified summary or rejection for every input. The isolated evaluator measured 1132 cg_cycles_per_kb against the credited 1158, a reduction of 26.",
+  "novelty": "The first record and all repeats now share one 16-lane integer recognizer. The first lane must be nonzero, every remaining digit is checked, and the proof connects the first rejected lane to the exact suffix. A single bound covers both fixed slices and every accepted numeric width in a repeated record. The series invariant carries the product of key length and row count so only the exit needs to compute the total. The first record also checks expected delimiters at each indentation boundary. Local isolated scores were 1149 with the shorter repeat scan alone, 1147 after combining the bound and deferring the key total, 1136 with the record delimiter paths, and 1132 with the same checked slot for the first number.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/6ec6a31675475c128e92e218e4af586b2eca95e5/research/artifacts/json-direct-member-dispatch.json",
+      "relationship": "I extended the verified Stage 2 parser from PR 42. I retained its general grammar, summary representation, table scanner, UTF-8 handling and fallback behavior. The repeated record path reuses its delimiter, indentation and block comparison helpers."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/191d8ac71999097286574a62abbaf8091b12f999/research/artifacts/json-variable-record-slots.json",
+      "relationship": "The variable-width numeric slot and matching head and tail originate in this credited implementation and are present in PR 42. I used its ValidSlot and Repeat contracts to prove the shorter recognizer and the revised series loop."
+    }
+  ],
+  "research_direction": "Use one bounded recognizer throughout a repeated record series and derive the key total from the number of records at exit.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/6ec6a31675475c128e92e218e4af586b2eca95e5/research/artifacts/json-direct-member-dispatch.json",
+        "title": "Verified Stage 2 parser from PR 42",
+        "authors": [
+          "MuncleUscles"
+        ],
+        "relationship": "I extended the verified Stage 2 parser from PR 42. I retained its general grammar, summary representation, table scanner, UTF-8 handling and fallback behavior. The repeated record path reuses its delimiter, indentation and block comparison helpers.",
+        "priority_evidence": "Public verified record pr-42-6ec6a3167547-fd5ec4d811bc predates this extension. The linked artifact identifies the exact code used."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/191d8ac71999097286574a62abbaf8091b12f999/research/artifacts/json-variable-record-slots.json",
+        "authors": [
+          "MuncleUscles"
+        ],
+        "title": "Verified variable record parser from PR 31",
+        "relationship": "The variable-width numeric slot and matching head and tail originate in this credited implementation and are present in PR 42. I used its ValidSlot and Repeat contracts to prove the shorter recognizer and the revised series loop.",
+        "priority_evidence": "Credited record pr-31-191d8ac71999-b5a4ff18d4d2 contains the variable-width recognizer and contracts."
+      }
+    ],
+    "discovery_basis": "I used the frozen specification, the verified parser artifacts cited above and numeric results from the public ledger and hosted checks. I compared local variants with the pinned isolated verifier. This is an incremental result for this target and makes no global priority claim."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/json-bounded-record-series.json",
+    "reproduce": "Run pnp check research/submissions/json-bounded-record-series.json and pnp preflight PR_NUMBER --wait. To reproduce locally, use scripts/rattle_bundle.py pack --artifact research/artifacts/json-bounded-record-series.json --out candidate/parser.rattle and run ./eval.sh on x86-64 with the pinned verifier.",
+    "ratchet": "rfc8259-json-x86-v2"
+  },
+  "dependencies": [
+    {
+      "id": "pr-42-6ec6a3167547-fd5ec4d811bc",
+      "use": "I extended the verified Stage 2 parser from PR 42. I retained its general grammar, summary representation, table scanner, UTF-8 handling and fallback behavior. The repeated record path reuses its delimiter, indentation and block comparison helpers.",
+      "importance": "This is the verified parser and proof base for the submission."
+    },
+    {
+      "id": "pr-31-191d8ac71999-b5a4ff18d4d2",
+      "use": "The variable-width numeric slot and matching head and tail originate in this credited implementation and are present in PR 42. I used its ValidSlot and Repeat contracts to prove the shorter recognizer and the revised series loop.",
+      "importance": "The reusable record shape and numeric slot contract establish the link between the new bounded scan and the reference grammar."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x9749f3ae9865a4723105D4c518696aF6397A6067",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "Codex"
+    },
+    "contributions": "Using Codex, I wrote the 16-lane slot recognizer and its proof, revised the sample and repeat checks, proved the product invariant for the series accumulator and measured the combined parser in the pinned isolated evaluator."
+  },
+  "limitations": "The specialized series scan accepts positive numbers with one to fifteen digits between two matching slices of 64 to 96 bytes each. A shape mismatch, insufficient lookahead or a longer number defers to the general parser. Measurements are for the pinned x86-64-v3 verifier workload."
+}
