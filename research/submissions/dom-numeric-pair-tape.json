@@ -1,0 +1,52 @@
+{
+  "schema_version": 3,
+  "problem": "rattle-json-ratchets",
+  "kind": "algorithm",
+  "title": "Emit compact two-number arrays in one verified DOM tape append",
+  "claim": "On rfc8259-dom-tape-x86 the pinned rattle-json-dom-v1 verifier passed this parser at 5893 cg_cycles_per_kb against the credited 6532. A successful two-number child array appends all six words at once. The recognizer does not modify either output buffer, so any miss leaves the general parser free to start at the original position.",
+  "novelty": "The prior parser uses a recursive child parse for nonempty arrays, pushes an opening placeholder and patches it when it reads the closing bracket. The new recognizer checks both full numbers and the delimiters before committing output. A list lemma proves that patching the opening word is equivalent to appending the completed block, and a second proof reduces both value calls and both array-rest steps for arbitrary preceding tape, strings, remaining input, depth and fuel. I also avoid checking a wider integer block when the fourth byte cannot be a digit. That integer change alone scored 6481. Adding pair emission produced 5893 overall and changed Canada from 12601 to 9974.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/43b7a55a2edb59d55c60612b30f4738ed6ff1e12/research/artifacts/dom-verified-blocks.json",
+      "relationship": "I extended the verified full DOM parser from PR 26 and reused its exact number conversion, including the SIMD weighting functions and the scalar fallback. The general container and string paths remain available."
+    }
+  ],
+  "research_direction": "Use a side-effect-free recognizer to identify compact, fixed-size subtrees and prove a complete tape write equivalent to the recursive DOM grammar.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/43b7a55a2edb59d55c60612b30f4738ed6ff1e12/research/artifacts/dom-verified-blocks.json",
+        "title": "Verified block-based DOM parser from PR 26",
+        "authors": [
+          "evgk"
+        ],
+        "relationship": "I extended the verified full DOM parser from PR 26 and reused its exact number conversion, including the SIMD weighting functions and the scalar fallback. The general container and string paths remain available.",
+        "priority_evidence": "Public verified record pr-26-43b7a55a2edb-d77c18c471c5 predates this extension. The linked artifact identifies the exact code used."
+      }
+    ],
+    "discovery_basis": "I used the frozen specification, the verified parser artifact cited above and numeric results from the public ledger and hosted checks. I compared local variants with the pinned isolated verifier. This is an incremental result for this target and makes no global priority claim."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/dom-numeric-pair-tape.json",
+    "reproduce": "Run pnp check research/submissions/dom-numeric-pair-tape.json and pnp preflight PR_NUMBER --wait. To reproduce locally, use scripts/rattle_bundle.py pack --artifact research/artifacts/dom-numeric-pair-tape.json --out candidate/dom_parser.rattle and run ./eval-dom.sh on x86-64 with the pinned verifier.",
+    "ratchet": "rfc8259-dom-tape-x86"
+  },
+  "dependencies": [
+    {
+      "id": "pr-26-43b7a55a2edb-d77c18c471c5",
+      "use": "I extended the verified full DOM parser from PR 26 and reused its exact number conversion, including the SIMD weighting functions and the scalar fallback. The general container and string paths remain available.",
+      "importance": "The pair recognizer uses the existing specification of parse_number_dom twice, preserving its sign, exponent, precision and integer flags. The rest of the parser and the verified block handling come from this artifact."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x9749f3ae9865a4723105D4c518696aF6397A6067",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "Codex"
+    },
+    "contributions": "Using Codex, I implemented the two-number recognizer and tape emission, wrote the equivalence proofs, optimized the integer prefix check and compared the changes with the credited parser under the pinned x86-64 verifier."
+  },
+  "limitations": "The new path applies to child arrays with exactly two adjacent numbers separated by a comma and no internal whitespace. Other shapes and insufficient fuel or depth use the existing parser. The performance claim is limited to the four-file pinned benchmark."
+}
