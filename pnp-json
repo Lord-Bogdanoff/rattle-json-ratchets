@@ -13,6 +13,21 @@ case "$CMD" in
   eval)
     exec "$HERE/eval.sh" "$@"
     ;;
+  eval-dom)
+    exec "$HERE/eval-dom.sh" "$@"
+    ;;
+  pack-dom)
+    SLUG="${1:?Usage: ./pnp-json pack-dom <slug> [candidate/dom_parser.rattle]}"
+    SRC="${2:-$HERE/candidate/dom_parser.rattle}"
+    OUT="$HERE/research/artifacts/$SLUG.json"
+    SUB="$HERE/research/submissions/$SLUG.json"
+    TARGET_ID="rfc8259-dom-tape-x86"
+    if [[ -f "$SUB" ]]; then
+      TARGET_ID="$(python3 -B -c 'import json, sys; d = json.load(open(sys.argv[1], encoding="utf-8")); print(d.get("ratchet") or "rfc8259-dom-tape-x86")' "$SUB")"
+    fi
+    python3 -B "$HERE/scripts/rattle_bundle.py" unpack "$SRC" --target "$TARGET_ID" --out-artifact "$OUT"
+    echo "Packed $SRC -> $OUT (target: $TARGET_ID)"
+    ;;
   pack)
     SLUG="${1:?Usage: ./pnp-json pack <slug> [candidate/parser.rattle]}"
     SRC="${2:-$HERE/candidate/parser.rattle}"
@@ -44,9 +59,11 @@ case "$CMD" in
   *)
     cat <<'EOF'
 Usage:
-  ./pnp-json eval [candidate/parser.rattle]   Verify Rattle + AnTT proof & print NANOCLIMB_SCORE=<cycles>
-  ./pnp-json pack <slug>                      Pack candidate/parser.rattle -> research/artifacts/<slug>.json
-  ./pnp-json relay [--artifact FILE]          Reset workspace to code-only incumbent + numeric scores.json
+  ./pnp-json eval-dom [candidate/dom_parser.rattle] Verify Full DOM Tape proof & print NANOCLIMB_SCORE=<cycles>
+  ./pnp-json pack-dom <slug>                        Pack candidate/dom_parser.rattle -> research/artifacts/<slug>.json
+  ./pnp-json eval [candidate/parser.rattle]         Verify Validator Stage 2 proof & print NANOCLIMB_SCORE=<cycles>
+  ./pnp-json pack <slug>                            Pack candidate/parser.rattle -> research/artifacts/<slug>.json
+  ./pnp-json relay [--artifact FILE]                Reset workspace to code-only incumbent + numeric scores.json
 EOF
     ;;
 esac

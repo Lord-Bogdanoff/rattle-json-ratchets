@@ -83,12 +83,17 @@ def compute_stretch_targets(incumbent: int, min_step: int | None = None) -> dict
     }
 
 
+def format_for_target(target: str) -> str:
+    return 'rattle-json-dom-v1' if target == 'rfc8259-dom-tape-x86' else 'rattle-json-v1'
+
+
 def unpack_rattle_text(text: str, target: str = 'rfc8259-json-x86-v2') -> dict:
+    fmt = format_for_target(target)
     matches = list(SECTION_RE.finditer(text))
     if not matches:
         source = text.strip() + '\n'
         return {
-            'format': 'rattle-json-v1',
+            'format': fmt,
             'target': target,
             'source': source,
             'specs': {'Lib.antt': DEFAULT_SPEC_LIB},
@@ -108,13 +113,13 @@ def unpack_rattle_text(text: str, target: str = 'rfc8259-json-x86-v2') -> dict:
             raise SystemExit(f'Duplicate section [{kind}/{rel}] in .rattle file')
         target_map[rel] = body
 
-    if not specs:
+    if not specs and fmt == 'rattle-json-v1':
         specs['Lib.antt'] = DEFAULT_SPEC_LIB
-    if 'Lib.antt' not in proofs:
+    if 'Lib.antt' not in proofs and fmt == 'rattle-json-v1':
         proofs['Lib.antt'] = DEFAULT_PROOF_LIB
 
     return {
-        'format': 'rattle-json-v1',
+        'format': fmt,
         'target': target,
         'source': source,
         'specs': specs,
@@ -142,7 +147,7 @@ def crate_dir_to_artifact(crate_dir: Path, target: str = 'rfc8259-json-x86-v2') 
         for f in sorted((crate_dir / 'proofs').rglob('*.antt')):
             proofs[f.relative_to(crate_dir / 'proofs').as_posix()] = f.read_text(encoding='utf-8')
     return {
-        'format': 'rattle-json-v1',
+        'format': format_for_target(target),
         'target': target,
         'source': src,
         'specs': specs,

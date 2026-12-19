@@ -1,0 +1,258 @@
+//! C-callable FFI bridge (`librattle_json.so`) wrapping the verified `json_dom_candidate::parse_dom_into`
+//! and `json_dom_spec::DomView` for direct linkage from Rust (`cargo test`) and C (`include/rattle_json.h`).
+
+#![targets("x86_64-linux")]
+
+use core::slice;
+use json_dom_spec::DomView;
+use std::alloc::Heap;
+
+#[global_allocator]
+static HEAP: Heap = Heap;
+
+#[derive(Drop)]
+pub struct RattleDomParser {
+    tape: Vec<u64>,
+    strings: Vec<u8>,
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn rattle_dom_parser_new(tape_cap: usize, str_cap: usize) -> *mut RattleDomParser {
+    let parser = Box::new(RattleDomParser {
+        tape: Vec::with_capacity(tape_cap),
+        strings: Vec::with_capacity(str_cap),
+    });
+    Box::into_raw(parser)
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rattle_dom_parser_free(parser: *mut RattleDomParser) {
+    if !parser.is_null() {
+        unsafe {
+            let _ = Box::from_raw(parser);
+        }
+    }
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rattle_dom_parse(
+    parser: *mut RattleDomParser,
+    input_ptr: *const u8,
+    input_len: usize,
+    out_tape_ptr: *mut *const u64,
+    out_tape_len: *mut usize,
+    out_str_ptr: *mut *const u8,
+    out_str_len: *mut usize,
+) -> i32 {
+    if parser.is_null() || (input_ptr.is_null() && input_len > 0) {
+        return -1;
+    }
+    let p = unsafe { &mut *parser };
+    let bytes: &[u8] = if input_len == 0 {
+        &[]
+    } else {
+        unsafe { slice::from_raw_parts(input_ptr, input_len) }
+    };
+    let ok = json_dom_candidate::parse_dom_into(bytes, &mut p.tape, &mut p.strings);
+    if !ok {
+        return -1;
+    }
+    if !out_tape_ptr.is_null() {
+        unsafe { *out_tape_ptr = p.tape.as_ptr(); }
+    }
+    if !out_tape_len.is_null() {
+        unsafe { *out_tape_len = p.tape.len(); }
+    }
+    if !out_str_ptr.is_null() {
+        unsafe { *out_str_ptr = p.strings.as_ptr(); }
+    }
+    if !out_str_len.is_null() {
+        unsafe { *out_str_len = p.strings.len(); }
+    }
+    0
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rattle_dom_kind(parser: *const RattleDomParser, idx: usize) -> u8 {
+    if parser.is_null() {
+        return 0;
+    }
+    let p = unsafe { &*parser };
+    let view = DomView::new(&p.tape, &p.strings);
+    match view.kind(idx) {
+        Some(k) => k as u8,
+        None => 0,
+    }
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rattle_dom_object_get(
+    parser: *const RattleDomParser,
+    obj_idx: usize,
+    key_ptr: *const u8,
+    key_len: usize,
+    out_val_idx: *mut usize,
+) -> i32 {
+    if parser.is_null() || out_val_idx.is_null() || (key_ptr.is_null() && key_len > 0) {
+        return -1;
+    }
+    let p = unsafe { &*parser };
+    let key: &[u8] = if key_len == 0 {
+        &[]
+    } else {
+        unsafe { slice::from_raw_parts(key_ptr, key_len) }
+    };
+    let view = DomView::new(&p.tape, &p.strings);
+    match view.object_get(obj_idx, key) {
+        Some(v) => {
+            unsafe { *out_val_idx = v; }
+            0
+        }
+        None => -1,
+    }
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rattle_dom_array_len(
+    parser: *const RattleDomParser,
+    arr_idx: usize,
+    out_len: *mut usize,
+) -> i32 {
+    if parser.is_null() || out_len.is_null() {
+        return -1;
+    }
+    let p = unsafe { &*parser };
+    let view = DomView::new(&p.tape, &p.strings);
+    match view.array_len(arr_idx) {
+        Some(n) => {
+            unsafe { *out_len = n; }
+            0
+        }
+        None => -1,
+    }
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rattle_dom_array_at(
+    parser: *const RattleDomParser,
+    arr_idx: usize,
+    n: usize,
+    out_elem_idx: *mut usize,
+) -> i32 {
+    if parser.is_null() || out_elem_idx.is_null() {
+        return -1;
+    }
+    let p = unsafe { &*parser };
+    let view = DomView::new(&p.tape, &p.strings);
+    match view.array_at(arr_idx, n) {
+        Some(e) => {
+            unsafe { *out_elem_idx = e; }
+            0
+        }
+        None => -1,
+    }
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rattle_dom_as_str(
+    parser: *const RattleDomParser,
+    idx: usize,
+    out_ptr: *mut *const u8,
+    out_len: *mut usize,
+) -> i32 {
+    if parser.is_null() || out_ptr.is_null() || out_len.is_null() {
+        return -1;
+    }
+    let p = unsafe { &*parser };
+    let view = DomView::new(&p.tape, &p.strings);
+    match view.as_str_bytes(idx) {
+        Some(b) => {
+            unsafe {
+                *out_ptr = b.as_ptr();
+                *out_len = b.len();
+            }
+            0
+        }
+        None => -1,
+    }
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rattle_dom_as_u64(
+    parser: *const RattleDomParser,
+    idx: usize,
+    out_val: *mut u64,
+) -> i32 {
+    if parser.is_null() || out_val.is_null() {
+        return -1;
+    }
+    let p = unsafe { &*parser };
+    let view = DomView::new(&p.tape, &p.strings);
+    match view.as_u64(idx) {
+        Some(v) => {
+            unsafe { *out_val = v; }
+            0
+        }
+        None => -1,
+    }
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rattle_dom_as_i64(
+    parser: *const RattleDomParser,
+    idx: usize,
+    out_val: *mut i64,
+) -> i32 {
+    if parser.is_null() || out_val.is_null() {
+        return -1;
+    }
+    let p = unsafe { &*parser };
+    let view = DomView::new(&p.tape, &p.strings);
+    match view.as_i64(idx) {
+        Some(v) => {
+            unsafe { *out_val = v; }
+            0
+        }
+        None => -1,
+    }
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rattle_dom_as_f64(
+    parser: *const RattleDomParser,
+    idx: usize,
+    out_val: *mut f64,
+) -> i32 {
+    if parser.is_null() || out_val.is_null() {
+        return -1;
+    }
+    let p = unsafe { &*parser };
+    let view = DomView::new(&p.tape, &p.strings);
+    match view.as_f64(idx) {
+        Some(v) => {
+            unsafe { *out_val = v; }
+            0
+        }
+        None => -1,
+    }
+}
+
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn rattle_dom_as_bool(
+    parser: *const RattleDomParser,
+    idx: usize,
+    out_val: *mut u8,
+) -> i32 {
+    if parser.is_null() || out_val.is_null() {
+        return -1;
+    }
+    let p = unsafe { &*parser };
+    let view = DomView::new(&p.tape, &p.strings);
+    match view.as_bool(idx) {
+        Some(v) => {
+            unsafe { *out_val = if v { 1 } else { 0 }; }
+            0
+        }
+        None => -1,
+    }
+}

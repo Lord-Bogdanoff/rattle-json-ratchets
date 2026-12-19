@@ -40,7 +40,7 @@ python3 -B "$HERE/scripts/rattle_bundle.py" unpack "$CANDIDATE_FILE" --out-artif
 PYTHONPATH="$VERIFIER_DIR" python3 -B -c 'import json, sys; from ratchet.rattle_json import ratchet_config; t = json.load(open(sys.argv[1], encoding="utf-8"))["target"]; print(json.dumps(ratchet_config(t)))' "$ARTIFACT_JSON" > "$CONFIG_JSON"
 
 # Resolve pinned verifier Docker image (`TRUSTED_RATCHET_IMAGE` / `RATCHET_V1_IMAGE` / public GHCR digest)
-PINNED_GHCR_IMAGE="ghcr.io/muncleuscles/rattle-json-ratchet-v1@sha256:6a3e0c8e6a04a118c9da6f7fcd7667e6a05a9a5fe62d8e8d2dea5b26d0ca6508"
+PINNED_GHCR_IMAGE="ghcr.io/muncleuscles/rattle-json-ratchet-v1@sha256:127f8c814a0c3c9563d1e4bef9bd3ecaac23a545c4eff61a23424d64c1d25b43"
 IMAGE_REF="${TRUSTED_RATCHET_IMAGE:-${RATCHET_V1_IMAGE:-}}"
 VERIFY_FLAGS=()
 if [[ "${PNP_JSON_LOCAL_DEV:-0}" == "1" ]]; then
