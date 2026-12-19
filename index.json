@@ -13,7 +13,7 @@
       "evidenceKind": "ratchet",
       "verification": "verified",
       "title": "Validate adjacent numeric rows with a variable-width second row",
-      "status": "submitted",
+      "status": "provisional",
       "points": "0",
       "impact": null,
       "dependencies": [
@@ -21,7 +21,7 @@
       ],
       "report": "reports/pr-16-dad04e03ce4d-cdd4498fcf4d.json",
       "run": "https://github.com/MuncleUscles/rattle-json-ratchets/actions/runs/50483668981",
-      "updatedAt": "2026-12-19T12:23:28.359Z",
+      "updatedAt": "2026-12-19T12:23:31.008Z",
       "commentId": 7866860554,
       "githubAuthorId": 2372232,
       "prCreatedAt": "2026-12-19T12:11:57Z",
