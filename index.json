@@ -13,7 +13,7 @@
       "evidenceKind": "ratchet",
       "verification": "verified",
       "title": "Verify shared string writes for JSON object fields at 3,723 cycles/kB",
-      "status": "submitted",
+      "status": "provisional",
       "points": "0",
       "impact": null,
       "dependencies": [
@@ -21,7 +21,7 @@
       ],
       "report": "reports/pr-32-2e717928f36f-e76238e6253b.json",
       "run": "https://github.com/MuncleUscles/rattle-json-ratchets/actions/runs/50500978040",
-      "updatedAt": "2026-12-19T16:40:09.028Z",
+      "updatedAt": "2026-12-19T16:40:12.293Z",
       "commentId": 7870632164,
       "githubAuthorId": 7331668,
       "prCreatedAt": "2026-12-19T16:29:34Z",
