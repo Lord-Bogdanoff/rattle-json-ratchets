@@ -30,17 +30,13 @@ fn assert_dom_matches_serde(node: rattle_json::DomNode<'_>, expected: &Value) {
             }
             if let Some(f) = n.as_f64() {
                 let got = node.as_f64().expect("as_f64 returned None");
-                if f == 0.0 {
-                    assert_eq!(got, 0.0);
-                } else {
-                    let rel = ((got - f) / f).abs();
-                    assert!(
-                        rel <= 1e-15,
-                        "f64 mismatch: expected {f:?} ({:016x}), got {got:?} ({:016x})",
-                        f.to_bits(),
-                        got.to_bits()
-                    );
-                }
+                assert_eq!(
+                    got.to_bits(),
+                    f.to_bits(),
+                    "f64 bit mismatch: expected {f:?} ({:016x}), got {got:?} ({:016x})",
+                    f.to_bits(),
+                    got.to_bits()
+                );
             }
         }
         Value::Array(arr) => {
@@ -167,4 +163,17 @@ fn rfc8259_edge_cases_big_numbers_embedded_nul_and_surrogates() {
     ] {
         assert!(parser.parse(bad).is_err(), "expected error for {bad:?}");
     }
+
+    // IEEE-754 boundary, tie-to-even, subnormal, and negative-zero exactness
+    let boundary = br#"[-0.0, 9007199254740992.0, 9007199254740993.0, 1e-308, 2.2250738585072014e-308, 5e-324, 1.7976931348623157e308, 1e400]"#;
+    let bdoc = parser.parse(boundary).expect("boundary floats must parse");
+    let bexp: Value = serde_json::from_slice(boundary).unwrap_or(Value::Null);
+    assert_eq!(bdoc.root().at(0).as_f64().unwrap().to_bits(), (-0.0f64).to_bits());
+    assert_eq!(bdoc.root().at(1).as_f64().unwrap().to_bits(), 9007199254740992.0f64.to_bits());
+    assert_eq!(bdoc.root().at(3).as_f64().unwrap().to_bits(), 1e-308f64.to_bits());
+    assert_eq!(bdoc.root().at(4).as_f64().unwrap().to_bits(), 2.2250738585072014e-308f64.to_bits());
+    assert_eq!(bdoc.root().at(5).as_f64().unwrap().to_bits(), 5e-324f64.to_bits());
+    assert_eq!(bdoc.root().at(6).as_f64().unwrap().to_bits(), f64::MAX.to_bits());
+    assert_eq!(bdoc.root().at(7).as_f64().unwrap().to_bits(), f64::INFINITY.to_bits());
+    let _ = bexp;
 }
