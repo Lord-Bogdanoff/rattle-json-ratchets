@@ -1,0 +1,52 @@
+{
+  "schema_version": 3,
+  "problem": "rattle-json-ratchets",
+  "kind": "algorithm",
+  "title": "Validate adjacent numeric rows with a variable-width second row",
+  "claim": "The pinned rattle-json-v1 verifier passed this rfc8259-json-x86-v2 artifact at 1567 cg_cycles_per_kb on x86-64, down from 1611. A successful two-row iteration accounts for four numbers and two array elements in a single loop update.",
+  "novelty": "The prior validator tested one pair of numbers per iteration. After a successful fixed-width row, scan_table now tries the next row at one less fuel with either the fixed or the trained variable-width checks. A miss commits only the first row. The new preservation proof composes two PairRest witnesses, establishes both suffix bounds and equates the combined summary to two reference array steps. A fixed-only second check measured 1595 locally. Handling width changes as part of the second check brought the score to 1567.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/4a06b644555495c037092db5f36e4f2305a7534f/research/artifacts/json-ascii-reentry.json",
+      "relationship": "I extended the verified parser and AnTT proofs from PR 12, retaining its SIMD layout checks, scalar fallback and summary semantics."
+    }
+  ],
+  "research_direction": "Reduce loop and recovery costs when validating adjacent two-number arrays with varying decimal widths.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/4a06b644555495c037092db5f36e4f2305a7534f/research/artifacts/json-ascii-reentry.json",
+        "title": "Verified Stage 2 validator from PR 12",
+        "authors": [
+          "acastellana"
+        ],
+        "relationship": "I extended the verified parser and AnTT proofs from PR 12, retaining its SIMD layout checks, scalar fallback and summary semantics.",
+        "priority_evidence": "Public verified record pr-12-4a06b6445554-5524c3f23ebc predates this extension. The linked artifact identifies the exact code used."
+      }
+    ],
+    "discovery_basis": "I used the frozen specification, the verified parser artifact cited above and numeric results from the public ledger and hosted checks. I compared local variants with the pinned isolated verifier. This is an incremental result for this target and makes no global priority claim."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/json-paired-table-rows.json",
+    "reproduce": "Run pnp check research/submissions/json-paired-table-rows.json and pnp preflight PR_NUMBER --wait. To reproduce locally, use scripts/rattle_bundle.py pack --artifact research/artifacts/json-paired-table-rows.json --out candidate/parser.rattle and run ./eval.sh on x86-64 with the pinned verifier.",
+    "ratchet": "rfc8259-json-x86-v2"
+  },
+  "dependencies": [
+    {
+      "id": "pr-12-4a06b6445554-5524c3f23ebc",
+      "use": "I extended the verified parser and AnTT proofs from PR 12, retaining its SIMD layout checks, scalar fallback and summary semantics.",
+      "importance": "The existing PairRest contracts establish the exact unconsumed suffix for one row. The new two-row proof composes two of those results and preserves the table invariant."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x9749f3ae9865a4723105D4c518696aF6397A6067",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "Codex"
+    },
+    "contributions": "Using Codex, I implemented the two-row loop and variable-width fallback, wrote the AnTT preservation proof, adapted the single-row proofs and tested the variants with the pinned isolated verifier on x86-64."
+  },
+  "limitations": "The gain is concentrated in numeric tables. Short tails, failed layout checks and other JSON values may use the general scanner. The result is a measured improvement under the pinned Cachegrind metric and provides no optimality bound or general wall-time guarantee."
+}
