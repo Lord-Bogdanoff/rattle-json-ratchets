@@ -1,0 +1,70 @@
+{
+  "schema_version": 3,
+  "problem": "rattle-json-ratchets",
+  "kind": "algorithm",
+  "title": "Verify two-block UTF-8 scans and escaped string spans in Stage 2",
+  "claim": "The Stage 2 parser preserves the reference JSON summary and rejection behavior. The pinned isolated evaluator measured 1185 cg_cycles_per_kb against the credited 1213, a decrease of 28.",
+  "novelty": "The string decoder proves that the remaining input length stays strictly below the recursion budget, even across escapes and multi-byte characters. This lets the loop branch on input alone and eliminates separate budget checks at both vector entries. The UTF-8 scan counts complete triples in a signed range mask using the first failing bit, chains a second scan at byte 30 with only 62 bytes of lookahead, and updates the decoded byte count separately from the character count. An escaped quote and the following plain bytes now advance in one step. The two-block variant measured 1198, the stronger loop invariant reduced that to 1189, and the escaped span brought it to 1185. The numeric row scanner and whitespace handling are unchanged.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/4c14359d0e8977a56863266b0278b0a2f3025bdf/research/artifacts/json-shared-row-delimiters.json",
+      "relationship": "I extended the verified Stage 2 parser from PR 37. The existing summary grammar, ASCII prefix proofs, bit count lemma, number scans and container parsing are retained."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/38e4f4ff9a3aea11154fd34c7c4f65d4823769f9/research/artifacts/dom-verified-object-runs.json",
+      "relationship": "I adapted the signed UTF-8 byte ranges, separate ED exclusion, second vector at byte 30 and escape handling from the DOM decoder. Stage 2 tracks a decoded length and the unconsumed input instead of writing to a string buffer."
+    }
+  ],
+  "research_direction": "Use a bound on remaining bytes to remove per-block budget checks in a string decoder that counts characters and decoded bytes separately.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/4c14359d0e8977a56863266b0278b0a2f3025bdf/research/artifacts/json-shared-row-delimiters.json",
+        "title": "Verified Stage 2 parser from PR 37",
+        "authors": [
+          "MuncleUscles"
+        ],
+        "relationship": "I extended the verified Stage 2 parser from PR 37. The existing summary grammar, ASCII prefix proofs, bit count lemma, number scans and container parsing are retained.",
+        "priority_evidence": "Public verified record pr-37-4c14359d0e89-c45b19c603e9 predates this extension. The linked artifact identifies the exact code used."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/38e4f4ff9a3aea11154fd34c7c4f65d4823769f9/research/artifacts/dom-verified-object-runs.json",
+        "authors": [
+          "evgk"
+        ],
+        "title": "Verified DOM string decoder from PR 36",
+        "relationship": "I adapted the signed UTF-8 byte ranges, separate ED exclusion, second vector at byte 30 and escape handling from the DOM decoder. Stage 2 tracks a decoded length and the unconsumed input instead of writing to a string buffer.",
+        "priority_evidence": "Credited record pr-36-38e4f4ff9a3a-8b1aa1f42539 contains the DOM implementation of these techniques."
+      }
+    ],
+    "discovery_basis": "I used the frozen specification, the verified parser artifacts cited above and numeric results from the public ledger and hosted checks. I compared local variants with the pinned isolated verifier. This is an incremental result for this target and makes no global priority claim."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/json-utf8-string-spans.json",
+    "reproduce": "Run pnp check research/submissions/json-utf8-string-spans.json and pnp preflight PR_NUMBER --wait. To reproduce locally, use scripts/rattle_bundle.py pack --artifact research/artifacts/json-utf8-string-spans.json --out candidate/parser.rattle and run ./eval.sh on x86-64 with the pinned verifier.",
+    "ratchet": "rfc8259-json-x86-v2"
+  },
+  "dependencies": [
+    {
+      "id": "pr-37-4c14359d0e89-c45b19c603e9",
+      "use": "I extended the verified Stage 2 parser from PR 37. The existing summary grammar, ASCII prefix proofs, bit count lemma, number scans and container parsing are retained.",
+      "importance": "The Stage 2 implementation provides the summary semantics and all unchanged parsing paths."
+    },
+    {
+      "id": "pr-36-38e4f4ff9a3a-8b1aa1f42539",
+      "use": "I adapted the signed UTF-8 byte ranges, separate ED exclusion, second vector at byte 30 and escape handling from the DOM decoder. Stage 2 tracks a decoded length and the unconsumed input instead of writing to a string buffer.",
+      "importance": "The signed byte range tests and overlapping loads provide the basis for the new Stage 2 UTF-8 scanner."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x9749f3ae9865a4723105D4c518696aF6397A6067",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "Codex"
+    },
+    "contributions": "Using Codex, I adapted the credited DOM masks to Stage 2, proved the two-vector length and suffix equations, strengthened the decoder loop invariant and its error proofs, combined escaped quotes with ASCII scans, and evaluated the changes in isolation."
+  },
+  "limitations": "Measurements apply to the pinned x86-64-v3 workload. The largest reduction was on twitter.json. Short tails, E0 and ED sequences, other UTF-8 widths, and complex escapes can still require the scalar decoder."
+}
