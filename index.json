@@ -13,7 +13,7 @@
       "evidenceKind": "ratchet",
       "verification": "verified",
       "title": "Verify four-row decimal scans and fused JSON member parsing at 1,444 cycles/kB",
-      "status": "submitted",
+      "status": "provisional",
       "points": "0",
       "impact": null,
       "dependencies": [
@@ -21,7 +21,7 @@
       ],
       "report": "reports/pr-10-e9bc5bc30870-e396fb51789d.json",
       "run": "https://github.com/MuncleUscles/rattle-json-ratchets/actions/runs/50500978040",
-      "updatedAt": "2026-12-19T15:14:58.221Z",
+      "updatedAt": "2026-12-19T15:15:01.286Z",
       "commentId": 7869359879,
       "githubAuthorId": 7331668,
       "prCreatedAt": "2026-12-19T09:14:24Z",
