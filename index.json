@@ -13,13 +13,15 @@
       "evidenceKind": "ratchet",
       "verification": "verified",
       "title": "Verify block writes for runs of JSON number pairs at 3,294 cycles/kB",
-      "status": "verifying",
+      "status": "submitted",
       "points": "0",
       "impact": null,
-      "dependencies": [],
+      "dependencies": [
+        "pr-32-2e717928f36f-e76238e6253b"
+      ],
       "report": "reports/pr-35-e94bc19a3dcb-27d0ec4a813f.json",
       "run": "https://github.com/MuncleUscles/rattle-json-ratchets/actions/runs/50515552253",
-      "updatedAt": "2026-12-19T17:36:58.763Z",
+      "updatedAt": "2026-12-19T17:37:01.532Z",
       "commentId": 7871562807,
       "githubAuthorId": 7331668,
       "prCreatedAt": "2026-12-19T17:30:36Z",
