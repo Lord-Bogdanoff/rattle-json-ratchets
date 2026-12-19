@@ -1,7 +1,7 @@
 name: Intake Cap
 on:
   pull_request_target:
-    types: [opened, reopened, edited]
+    types: [opened, reopened]
     branches: [research]
   schedule:
     - cron: '*/30 * * * *'
