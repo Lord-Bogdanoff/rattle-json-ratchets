@@ -1,0 +1,88 @@
+{
+  "schema_version": 3,
+  "problem": "rattle-json-ratchets",
+  "kind": "algorithm",
+  "title": "Prove shared bounds for Stage 2 text and repeated row scans",
+  "claim": "The Stage 2 candidate proves the same RFC 8259 summary and rejection behavior. The isolated verifier measured 1297 cg_cycles_per_kb against the credited 1327, a decrease of 30.",
+  "novelty": "The string loop now carries a strict relation between remaining bytes and parser fuel. One length test covers both the ASCII and UTF-8 scans, including the path after escapes. The ASCII mask handles control and escape stops directly. For repeated records a single bound covers both fixed slices and every legal slot width below 16. The three overlapping loads per fixed slice use the proven bounds directly. This integrates the cited DOM lane tests with the Stage 2 summary proof and reuses the delimiter scan for array separators.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/191d8ac71999097286574a62abbaf8091b12f999/research/artifacts/json-variable-record-slots.json",
+      "relationship": "I extended the verified Stage 2 parser from PR 31, retaining its variable-width integer slots, exact prefix comparisons, numeric tables, summary definitions and general fallback."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/2e717928f36f641b7ac04a8a0579e6463fb2ecff/research/artifacts/dom-shared-strings.json",
+      "relationship": "I adapted the signed lane ranges and the mask excluding ED to the Stage 2 summary and fuel proof, using its 32-bit trailing-zero lemma."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/e8cee028e10d4a5278b01a95f2d9a40ebd0365f9/research/artifacts/dom-small-objects.json",
+      "relationship": "I adapted the XOR key test and its byte lemma to prove Stage 2's plain-key property."
+    }
+  ],
+  "research_direction": "Use the relation between unconsumed input, parser fuel and the maximum span of each vector load to move repeated checks out of the scan.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/191d8ac71999097286574a62abbaf8091b12f999/research/artifacts/json-variable-record-slots.json",
+        "title": "Verified Stage 2 variable-width records from PR 31",
+        "authors": [
+          "MuncleUscles"
+        ],
+        "relationship": "I extended the verified Stage 2 parser from PR 31, retaining its variable-width integer slots, exact prefix comparisons, numeric tables, summary definitions and general fallback.",
+        "priority_evidence": "Public verified record pr-31-191d8ac71999-b5a4ff18d4d2 predates this extension. The linked artifact identifies the exact code used."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/2e717928f36f641b7ac04a8a0579e6463fb2ecff/research/artifacts/dom-shared-strings.json",
+        "authors": [
+          "evgk"
+        ],
+        "title": "Verified DOM UTF-8 block checks from PR 32",
+        "relationship": "I adapted the signed lane ranges and the mask excluding ED to the Stage 2 summary and fuel proof, using its 32-bit trailing-zero lemma.",
+        "priority_evidence": "Verified public record pr-32-2e717928f36f-e76238e6253b predates this submission and identifies the source code I used."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/e8cee028e10d4a5278b01a95f2d9a40ebd0365f9/research/artifacts/dom-small-objects.json",
+        "authors": [
+          "evgk"
+        ],
+        "title": "Verified DOM key probe from PR 30",
+        "relationship": "I adapted the XOR key test and its byte lemma to prove Stage 2's plain-key property.",
+        "priority_evidence": "Verified public record pr-30-e8cee028e10d-760d01f62cc0 predates this submission and identifies the source code I used."
+      }
+    ],
+    "discovery_basis": "I used the frozen specification, the verified parser artifacts cited above and numeric results from the public ledger and hosted checks. I compared local variants with the pinned isolated verifier. This is an incremental result for this target and makes no global priority claim."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/json-bounded-text-and-row-scans.json",
+    "reproduce": "Run pnp check research/submissions/json-bounded-text-and-row-scans.json and pnp preflight PR_NUMBER --wait. To reproduce locally, use scripts/rattle_bundle.py pack --artifact research/artifacts/json-bounded-text-and-row-scans.json --out candidate/parser.rattle and run ./eval.sh on x86-64 with the pinned verifier.",
+    "ratchet": "rfc8259-json-x86-v2"
+  },
+  "dependencies": [
+    {
+      "id": "pr-31-191d8ac71999-b5a4ff18d4d2",
+      "use": "I extended the verified Stage 2 parser from PR 31, retaining its variable-width integer slots, exact prefix comparisons, numeric tables, summary definitions and general fallback.",
+      "importance": "This artifact is the implementation and proof baseline used to measure the combined changes."
+    },
+    {
+      "id": "pr-32-2e717928f36f-e76238e6253b",
+      "use": "I adapted the signed lane ranges and the mask excluding ED to the Stage 2 summary and fuel proof, using its 32-bit trailing-zero lemma.",
+      "importance": "The range construction lets a single block count additional legal three-byte scalars. E0 and ED still go through the full decoder."
+    },
+    {
+      "id": "pr-30-e8cee028e10d-760d01f62cc0",
+      "use": "I adapted the XOR key test and its byte lemma to prove Stage 2's plain-key property.",
+      "importance": "It supplies the quick key test for indented fields. A stop other than a closing quote leaves the key to the general parser."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x9749f3ae9865a4723105D4c518696aF6397A6067",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "Codex"
+    },
+    "contributions": "Using Codex, I adapted the two cited DOM tests, proved the Stage 2 string loop and its escape exits under the new bound, combined the record lookahead checks, integrated the array separator path and tested the combined parser."
+  },
+  "limitations": "The measurements describe the pinned x86-64-v3 workload. Native speed and the size of the gain can vary. The record shortcut needs extra lookahead, so a short final row may fall back to ordinary parsing. Exceptional UTF-8 leads and non-plain keys retain full validation."
+}
