@@ -1,0 +1,54 @@
+{
+  "schema_version": 3,
+  "problem": "rattle-json-ratchets",
+  "kind": "algorithm",
+  "title": "Keep keys across arbitrary JSON whitespace and verify faster mixed arrays at 5,952 cycles/kB",
+  "claim": "The verified parser reduces the rfc8259-dom-tape-x86-v2 score from 6,578 to 5,952 modeled cycles per 1,000 bytes, a saving of 626 (9.52%). The mean falls from 3,945 to 3,837 and the worst file from 9,211 to 8,067. The proof covers the entire RFC 8259 DOM tape and string output.",
+  "novelty": "The old member path could discard a validated key when whitespace interrupted the expected separator layout. The replacement classifies all four JSON whitespace bytes in 32-byte blocks. An induction on the first non-whitespace position connects the mask to skip_ws. A decreasing loop can cross multiple blocks on either side of the colon. It retains the key and commits only its validated prefix. Short tails use the general parser. The string loop borrows the output slots as a slice and decodes a run directly, including adjacent escapes. The common U+00XX case checks its two low hex digits before writing UTF-8. The proof tracks the visible prefix as each run advances. The numeric loop consumes a complete comma-space separator before converting a number. If a prediction fails it leaves the remaining input for the enclosing parser. The dispatcher distinguishes signed fixed-point, integer and mixed runs. It reuses four-digit conversion for longer groups and handles short decimal and exponent forms directly.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/6f62d4ac1d1e72569a57d5bfb2777215faf25d54/research/artifacts/dom-unified-slots-and-numeric-runs.json",
+      "relationship": "PR 53 supplies the nine-file parser, independent capacity checks for tape and string slots, and the earlier numeric runs and key-vector staging. This extension preserves that allocation strategy."
+    }
+  ],
+  "research_direction": "Preserve a validated key across arbitrary JSON whitespace while reducing the cost of mixed numeric arrays and escaped strings.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/6f62d4ac1d1e72569a57d5bfb2777215faf25d54/research/artifacts/dom-unified-slots-and-numeric-runs.json",
+        "relationship": "PR 53 supplies the nine-file parser, independent capacity checks for tape and string slots, and the earlier numeric runs and key-vector staging. This extension preserves that allocation strategy.",
+        "title": "Unified slots and numeric arrays in PR 53",
+        "authors": [
+          "evgk"
+        ],
+        "priority_evidence": "The GenLayer ledger credited pr-53-6f62d4ac1d1e-aa43d0752ac4 at 6,578 modeled cycles per 1,000 bytes. GitHub merged the artifact in 02b94ecc70a68ef479da5cc6ee8b6f087576eead."
+      }
+    ],
+    "discovery_basis": "We investigated the mixed-spacing regression observed after PR 53, proved a whitespace scanner and tested it on random layouts, then combined it with separate improvements to numeric dispatch and decoded output."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/dom-vector-gaps-and-array-dispatch.json",
+    "reproduce": "Use the verifier at f009bc78a9c7057963bb842320301bd923b2a112 and its pinned image. Write the JSON value of ratchet.rattle_json_dom.ratchet_config(\"rfc8259-dom-tape-x86-v2\") to config.json. Run python3 scripts/verify_ratchet.py --checker rattle-json-dom-v1 --artifact research/artifacts/dom-vector-gaps-and-array-dispatch.json --ratchet-config config.json --output verdict.json from the verifier root using the absolute artifact path. Read ratchet.metric_value in the verdict.",
+    "ratchet": "rfc8259-dom-tape-x86-v2"
+  },
+  "dependencies": [
+    {
+      "id": "pr-53-6f62d4ac1d1e-aa43d0752ac4",
+      "use": "PR 53 supplies the nine-file parser, independent capacity checks for tape and string slots, and the earlier numeric runs and key-vector staging. This extension preserves that allocation strategy.",
+      "importance": "Its initialized-prefix contracts, recursive container proof and parse_array_rest invariant connect the new whitespace, decoding and number paths to the fixed DOM semantics."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x8d594416821aca329a18C9C9a25f8B1DE6f3e297",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "gpt-6",
+      "harness": "codex",
+      "workflow": "Parallel Rattle and AnTT work on mixed whitespace, strings and numeric arrays"
+    },
+    "contributions": "Codex agents implemented and proved the parser changes for evgk. Tests included 186,841 independent C comparisons, 30,820 corresponding executable checks, three numeric suites, 5,495 string and tree checks, and separate mixed-spacing tests. We compared against the predecessor on eight fresh generated inputs and eight unrelated installed JSON files."
+  },
+  "limitations": "Performance depends on layout. The worst file drives much of the score reduction. Five of the nine files cost more than in #53. On eight fresh generated documents, the mean modeled cost fell 9.1%, with mixed-spacing dictionaries down 59% and large integer arrays up 17%. On eight separate installed JSON documents including schemas, package metadata and ISO tables, the mean rose 2.0% versus #53 and fell 19.4% versus #51. These exploratory samples do not establish a hardware speedup. The capacity trade-off in #53 remains."
+}
