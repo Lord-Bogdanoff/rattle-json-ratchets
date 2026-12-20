@@ -13,7 +13,7 @@
       "evidenceKind": "ratchet",
       "verification": "verified",
       "title": "One verified slot parser with numeric array runs at 6,578 cycles/kB on nine files",
-      "status": "submitted",
+      "status": "provisional",
       "points": "0",
       "impact": null,
       "dependencies": [
@@ -22,7 +22,7 @@
       ],
       "report": "reports/pr-53-6f62d4ac1d1e-aa43d0752ac4.json",
       "run": "https://github.com/MuncleUscles/rattle-json-ratchets/actions/runs/50565597746",
-      "updatedAt": "2026-12-20T01:39:43.890Z",
+      "updatedAt": "2026-12-20T01:39:46.864Z",
       "commentId": 7878332937,
       "githubAuthorId": 7331668,
       "prCreatedAt": "2026-12-20T01:30:29Z",
