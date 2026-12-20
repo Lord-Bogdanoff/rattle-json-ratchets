@@ -1,0 +1,65 @@
+{
+  "schema_version": 3,
+  "problem": "rattle-json-ratchets",
+  "kind": "algorithm",
+  "title": "Share verified vector patterns and derive numeric counts from array progress",
+  "claim": "The Stage 2 validator proves the specified summary and rejection behavior. The isolated evaluator measured 1075 cg_cycles_per_kb against the credited 1132, a reduction of 57.",
+  "novelty": "One immutable set of SIMD patterns serves array and object boundaries, keys, repeated records and quoted strings. The parser advances past an indented key and its delimiter in one slice. The record loop combines the lengths of its verified prefix, numeric slot and suffix. Tables with two numbers per row derive the total number count from the remaining fuel. The general parser handles other widths. The string loop resumes ASCII scanning after a run of three-byte UTF-8 characters while charging one step per scalar. A separate scanner counts unsigned integer elements with optional indentation. The scanner checks the whitespace and separator after each element. On a miss the array loop resumes at the first element and applies the full grammar. The original shared-pattern check measured 1105. The combined version measured 633 on Canada, 1126 on CITM and 2507 on Twitter.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/38511adfc76e3f5ff05077aeaa13870d142e8946/research/artifacts/json-bounded-record-series.json",
+      "relationship": "This extends the verified parser from PR 45. It shares vector constants across recursive calls, derives counts from verified progress and changes how string and array scans advance."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/d828314663faf680595f11212a097b5e60a6ca7d/research/artifacts/dom-bounded-decimals-and-spaces.json",
+      "relationship": "I developed the immutable pattern representation in parallel with my DOM work. The Stage 2 implementation uses its own summary and string-length proofs and adds a line-feed vector for the recursive container paths."
+    }
+  ],
+  "research_direction": "Use verified input progress to avoid redundant summary updates and slice operations.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/38511adfc76e3f5ff05077aeaa13870d142e8946/research/artifacts/json-bounded-record-series.json",
+        "title": "Verified Stage 2 parser from PR 45",
+        "authors": [
+          "MuncleUscles"
+        ],
+        "relationship": "This extends the verified parser from PR 45. It shares vector constants across recursive calls, derives counts from verified progress and changes how string and array scans advance.",
+        "priority_evidence": "Public verified record pr-45-38511adfc76e-4482806ff637 predates this extension. The linked artifact identifies the exact code used."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/d828314663faf680595f11212a097b5e60a6ca7d/research/artifacts/dom-bounded-decimals-and-spaces.json",
+        "authors": [
+          "MuncleUscles"
+        ],
+        "title": "Companion DOM pattern-sharing experiment in PR 47",
+        "relationship": "I developed the immutable pattern representation in parallel with my DOM work. The Stage 2 implementation uses its own summary and string-length proofs and adds a line-feed vector for the recursive container paths.",
+        "priority_evidence": "The linked DOM artifact records the related implementation. It is preflighted and still open at the time of writing, so I cite it for provenance only."
+      }
+    ],
+    "discovery_basis": "I used the frozen specification, the verified parser artifacts cited above and numeric results from the public ledger and hosted checks. I compared local variants with the pinned isolated verifier. This is an incremental result for this target and makes no global priority claim."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/json-shared-parse-patterns.json",
+    "reproduce": "Run pnp check research/submissions/json-shared-parse-patterns.json and pnp preflight PR_NUMBER --wait. To reproduce locally, use scripts/rattle_bundle.py pack --artifact research/artifacts/json-shared-parse-patterns.json --out candidate/parser.rattle and run ./eval.sh on x86-64 with the pinned verifier.",
+    "ratchet": "rfc8259-json-x86-v2"
+  },
+  "dependencies": [
+    {
+      "id": "pr-45-38511adfc76e-4482806ff637",
+      "use": "I extended the verified Stage 2 parser in PR 45. The grammar, summary accumulation, whole-record matcher, UTF-8 validation and scalar fallbacks are retained. The change concerns the lifetime and proof of SIMD patterns across the recursive parser.",
+      "importance": "This artifact supplies the validator, summary proofs, input bounds and reference implementation of the byte classifiers."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x9749f3ae9865a4723105D4c518696aF6397A6067",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "Codex"
+    },
+    "contributions": "Using Codex, I implemented the shared vector patterns and new scanners, proved the loop invariants and compared isolated measurements with the credited control."
+  },
+  "limitations": "The proof establishes equality to the frozen Stage 2 summary specification. Vector loads still require sufficient input and short or irregular input follows the general parser. Measurements are specific to the pinned x86-64-v3 workload. No optimality claim is made."
+}
