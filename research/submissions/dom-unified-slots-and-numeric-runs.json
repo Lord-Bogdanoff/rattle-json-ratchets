@@ -1,0 +1,72 @@
+{
+  "schema_version": 3,
+  "problem": "rattle-json-ratchets",
+  "kind": "algorithm",
+  "title": "One verified slot parser with numeric array runs at 6,578 cycles/kB on nine files",
+  "claim": "The verified parser reduces the rfc8259-dom-tape-x86-v2 score from 8,764 to 6,578 modeled cycles per 1,000 bytes, a saving of 2,186 (24.94%). The mean falls from 5,442 to 3,945 and the worst file from 12,087 to 9,211. MatchesDom covers the complete tape and decoded string output.",
+  "novelty": "One parser now handles both reusable and undersized output buffers. Each output acquires enough slots independently before parsing. The proof tracks which prefix is initialized. This removes the duplicate growable-vector parser and leaves room for the number and escape routines. For numeric arrays, separate loops handle integer pairs, single-digit integer parts with common fractional widths, and mixed numbers. A vector test validates adjacent three- or four-digit integers before writing their tape words. Another recognizes four integer digits and nine fractional digits with a checked terminator. Failed predictions leave the unconsumed input available to the general parser. The string decoder uses tables for simple escapes and weighted hexadecimal digits, with out-of-range entries for invalid bytes. The key path reuses the scanned vector for output and carries its masks through recursion. The proof preserves the logical end of each string even when a wider block is written.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/b7552f92390bdd23585e6706a02a55b312aba032/research/artifacts/rj-dom2-202612192227.json",
+      "relationship": "PR 51 supplies the starting parser, cursor invariants and recursive DOM simulation proofs. This work changes the allocation strategy, array conversion, escape decoding and key handling."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/62177c34aa1c74e781f2c5d0319377bf5ba5a7c3/research/artifacts/dom-retained-key-vectors.json",
+      "relationship": "This version adapts our earlier key-vector reuse, member separators and mask threading to the nine-file parser."
+    }
+  ],
+  "research_direction": "Prove one output-capacity invariant for the whole parser and consume numeric runs without changing the canonical DOM tape.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/b7552f92390bdd23585e6706a02a55b312aba032/research/artifacts/rj-dom2-202612192227.json",
+        "relationship": "PR 51 supplies the starting parser, cursor invariants and recursive DOM simulation proofs. This work changes the allocation strategy, array conversion, escape decoding and key handling.",
+        "title": "Nine-file DOM incumbent in PR 51",
+        "authors": [
+          "banse"
+        ],
+        "priority_evidence": "The GenLayer ledger credited pr-51-b7552f92390b-90f6f9a7c2f3 at 8,764 modeled cycles per 1,000 bytes. GitHub merged the artifact in 2d132ece51a6d2a5e8628bc353dd657f9ec4bcde."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/62177c34aa1c74e781f2c5d0319377bf5ba5a7c3/research/artifacts/dom-retained-key-vectors.json",
+        "relationship": "This version adapts our earlier key-vector reuse, member separators and mask threading to the nine-file parser.",
+        "title": "Four-file DOM key vector work in PR 52",
+        "authors": [
+          "evgk"
+        ],
+        "priority_evidence": "The GenLayer ledger credited pr-52-62177c34aa1c-50863b07b4a1 at 2,209 modeled cycles per 1,000 bytes. GitHub merged the artifact in b68b3b541596de5e942011e53bf39a99665bace9."
+      }
+    ],
+    "discovery_basis": "We profiled the credited nine-file parser, measured changes in isolation and proved their composition. We also evaluated the fixed candidate on separately generated workloads to check how its performance varied."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/dom-unified-slots-and-numeric-runs.json",
+    "reproduce": "Use the verifier at f009bc78a9c7057963bb842320301bd923b2a112 and its pinned image. Write the JSON value of ratchet.rattle_json_dom.ratchet_config(\"rfc8259-dom-tape-x86-v2\") to config.json. Run python3 scripts/verify_ratchet.py --checker rattle-json-dom-v1 --artifact research/artifacts/dom-unified-slots-and-numeric-runs.json --ratchet-config config.json --output verdict.json from the verifier root using the absolute artifact path. Read ratchet.metric_value in the verdict.",
+    "ratchet": "rfc8259-dom-tape-x86-v2"
+  },
+  "dependencies": [
+    {
+      "id": "pr-51-b7552f92390b-90f6f9a7c2f3",
+      "use": "PR 51 supplies the starting parser, cursor invariants and recursive DOM simulation proofs. This work changes the allocation strategy, array conversion, escape decoding and key handling.",
+      "importance": "The new paths use the incumbent’s initialized-prefix contracts and general number, string and container fallback logic."
+    },
+    {
+      "id": "pr-52-62177c34aa1c-50863b07b4a1",
+      "use": "This version adapts our earlier key-vector reuse, member separators and mask threading to the nine-file parser.",
+      "importance": "The key output step commits just the known prefix of a vector and preserves the remaining parse state. This is prior work, and is not claimed as a new result here."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x8d594416821aca329a18C9C9a25f8B1DE6f3e297",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "gpt-6",
+      "harness": "codex",
+      "workflow": "Parallel Rattle implementation, AnTT proofs and nine-file verification"
+    },
+    "contributions": "Codex agents implemented, tested and proved this extension for evgk. Both proof checkers passed. Six additional benchmark runs gave 6,578. Independent tests included 186,841 C calls, 30,820 corresponding executable checks, two numeric suites of 44,067 and 53,960 cases, and 1,755 string and tree cases."
+  },
+  "limitations": "This is the fixed nine-file Cachegrind score. The numeric width and separator checks are tuned to layouts frequent in that corpus. On eight separately generated inputs, all outputs matched the reference and four cases took fewer modeled cycles. Variable-width dictionaries with tabs and line breaks cost about 78% more and arrays of large integers about 13% more. This makes no claim of a uniform or hardware speedup. For insufficient buffers, reserving up to two tape words and one string byte per input byte can increase peak allocation."
+}
