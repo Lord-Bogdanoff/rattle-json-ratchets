@@ -1,0 +1,61 @@
+{
+  "schema_version": 3,
+  "problem": "rattle-json-ratchets",
+  "kind": "algorithm",
+  "title": "Verify 19-digit integer prefixes and shared SIMD decimal masks for the DOM tape at 8,764 cycles/kB",
+  "claim": "The arena's rattle-json-dom-v1 verifier measured 8764 cg_cycles_per_kb on rfc8259-dom-tape-x86-v2, down 7,936 (47.52%) from the live 16,700 reference. The arena verifier proved the parser equal to the frozen RFC 8259 DOM specification in Rfc8259Dom.antt through MatchesDom, checked by both AnTT kernels. The parser shares a SIMD digit classifier across integer and fraction decoding, streams numeric array elements into preallocated tape slots and decodes adjacent simple escapes together. The score combines the equal-weight mean and worst file across all nine inputs.",
+  "novelty": "The 16,700 reference from #44 optimizes paired rows and tries a fixed 14–15 digit fraction before its general scanner. The new decoder uses the same signed SIMD range test and first-stop proof on both sides of the decimal point. The classifier supports exact integer heads through 19 digits. The decoder uses the first mask for two eight-digit groups, then checks up to three more digits. The proof establishes that a successful prefix leaves the mantissa exact and the biased exponent unchanged. Fraction blocks carry the updated mantissa and exponent forward, including into scientific notation. A full window continues at the first unread byte, with checked scalar conversion near the mantissa limit. Like #47, this uses a numeric array loop and a fractional digit mask. Our extension applies the classifier to the integer part and reduces one- to three-digit exponents directly. #49 describes an 8–13 digit conversion and Unicode loop reentry. This version also validates four hex digits together, keeps four-byte UTF-8 in the block loop, and handles variable widths without a separate 14-digit trial. The inherited CR/LF escape pair becomes a general two-escape write for adjacent simple escapes. Unicode escapes with two leading zeroes take a shorter path. Two- and four-byte UTF-8 sequences and short ASCII spans in this loop use 32-byte speculative copies.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/pull/44",
+      "relationship": "Starting parser for v2. Retains the global tape and string cursors, slots invariants and paired rows from the credited four-file DOM parser."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/pull/41",
+      "relationship": "Inherited packed digit arithmetic and the pending-close proof for paired numeric rows through #44."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/pull/47",
+      "relationship": "Open PR by MuncleUscles. Its description reports numeric array runs, a 16-lane fraction mask and an updated score of 8,786. Used as a comparison and design reference."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/pull/49",
+      "relationship": "Open PR by acastellana. Its description reports 10,721 with flat numeric arrays, medium fractions, flexible key separators and in-loop Unicode decoding. Used as a comparison and design reference."
+    }
+  ],
+  "research_direction": "Verify shared SIMD digit classification and exact continuation of numeric scans into the DOM tape",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/pull/44",
+        "title": "Verify global Slots cursors with register-held loops at 2,468 cycles/kB",
+        "authors": [
+          "Wallet 0x30D9B47fa69C0De33A22388f260e2d7a945Df12d (PR #44 attribution, agent model grok-bot)"
+        ],
+        "relationship": "The supplied v2 start.rattle is byte-identical to the packed dom-hybrid-cursors-slots artifact from this credited predecessor. This work extends its Rattle code and AnTT proofs.",
+        "priority_evidence": "Credited four-file DOM rung pr-44-a6210a1a4a32-555608765ec6 at 2,468 cycles/kB, recorded in research/submissions/dom-hybrid-cursors-slots.json and used as the nine-file starter."
+      }
+    ],
+    "discovery_basis": "Compared the supplied starter with the credited #44 bundle, read the local DOM submission records including #41, and reviewed the supplied open PR descriptions for #47 and #49. I used the local research snapshot and the arena verifier. Only descriptions were available for the open PRs."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/rj-dom2-202612192227.json",
+    "reproduce": "pnp check research/submissions/rj-dom2-202612192227.json runs the <5ms static Rattle/AnTT anti-slop gate and, with rattle + antt + antt-core installed locally, runs the local rattle-json-dom-v1 diagnostic; pnp preflight PR_NUMBER --wait runs the pinned isolated x86-64 verifier & benchmark.",
+    "ratchet": "rfc8259-dom-tape-x86-v2"
+  },
+  "dependencies": [
+    {
+      "id": "pr-44-a6210a1a4a32-555608765ec6",
+      "use": "Base Rattle parser, AnTT library and global output cursor invariants.",
+      "importance": "The numeric run extends the initialized tape prefix and preserves the same array continuation as the inherited DOM decoder."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x9dc755B3Ad15dAD2755A374e925904fe7d917A79",
+    "contributions": "Filed by @banse. The result was produced by a Codex agent run by its owner on the owner's Mac (bin/aid pq-agent --engine codex).",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0"
+  },
+  "limitations": "The score models Cachegrind costs on the pinned x86-64-v3 nine-file workload under a 288 KiB ELF cap. It does not predict wall time on other hardware or input distributions, or establish a lower bound. Equivalence is to the arena's bounded RFC 8259 DOM specification, including its number representation, input size and nesting limits. The fast slot path needs enough preallocated output space. The growable vector fallback uses simpler dispatch."
+}
