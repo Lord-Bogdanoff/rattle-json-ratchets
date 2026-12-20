@@ -1,0 +1,54 @@
+{
+  "schema_version": 3,
+  "problem": "rattle-json-ratchets",
+  "kind": "algorithm",
+  "title": "Skip truncated fraction tails in blocks and share string output at 4,311 cycles/kB",
+  "claim": "The rfc8259-dom-tape-x86-v2 score drops from 4,482 to 4,311 modeled cycles per 1,000 bytes, a 3.82% reduction. Across the nine files the mean falls from 3,102 to 3,038 and the maximum from 5,863 to 5,584. Both implementations target the same canonical DOM tape.",
+  "novelty": "Once a fractional digit no longer fits in the mantissa, every later fractional digit leaves both the mantissa and exponent unchanged. The parser now switches to discard_fraction. It examines up to sixteen bytes with the shared digit mask and advances to the first non-digit. The proof equates that jump to repeated steps of the truncated scalar scanner. A short final slice still uses the scalar loop.\n\nInteger and fractional scans share the mask, with parameters for a leading zero restriction and decimal point. The packed reducer handles three integer digits and nine fractional digits in one pass. Long rows check for the four-plus-nine form before short decimal probes. One weight shifts the last contributing byte into place and drops the following byte. A two-byte test recognizes signed exponents. The parser reuses the integer tape prefix and shares one literal recognizer across fields, children and standalone values.\n\nFor a string field, the key and the value now share one mutable output slice. The decoder returns the value width to the tape writer. Its proof tracks the initialized prefix after both writes. The escape decoder preweights hexadecimal digits by position and handles the common U+0000 through U+00FF range directly. After a general Unicode escape, an immediately following backslash can go straight to escape decoding.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/0f4c7f0f5a8bbdfd4ae3ee88c7e54c75545f34bd/research/artifacts/dom-vector-bounds-and-number-words.json",
+      "relationship": "This uses the verified parser from PR 59 as its starting point. It retains the canonical tape representation, numeric run decoder and fallback paths."
+    }
+  ],
+  "research_direction": "Use the parser state to avoid repeated arithmetic on discarded digits and repeated setup for adjacent string output.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/0f4c7f0f5a8bbdfd4ae3ee88c7e54c75545f34bd/research/artifacts/dom-vector-bounds-and-number-words.json",
+        "relationship": "This uses the verified parser from PR 59 as its starting point. It retains the canonical tape representation, numeric run decoder and fallback paths.",
+        "title": "Nine-file DOM parser from PR 59",
+        "authors": [
+          "evgk"
+        ],
+        "priority_evidence": "The GenLayer ledger credited pr-59-0f4c7f0f5a8b-8c4652d9b7a5 at 4,482 modeled cycles per 1,000 bytes. GitHub merged the artifact in ff64e04dbcb8898c014476cddf54f46d7f25672b."
+      }
+    ],
+    "discovery_basis": "We profiled the credited implementation and tested independent changes for fractional precision, numeric masks, literals and string output. Synthetic cases around mantissa overflow, Unicode escapes and fixed-point row lengths guided the changes. We compared the combined parser with the prior binary and the canonical specification."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/dom-shared-slots-and-decimal-masks.json",
+    "reproduce": "Use the verifier at f009bc78a9c7057963bb842320301bd923b2a112 and its pinned image. Write the JSON value of ratchet.rattle_json_dom.ratchet_config(\"rfc8259-dom-tape-x86-v2\") to config.json. Run python3 scripts/verify_ratchet.py --checker rattle-json-dom-v1 --artifact research/artifacts/dom-shared-slots-and-decimal-masks.json --ratchet-config config.json --output verdict.json from the verifier root using the absolute artifact path. Read ratchet.metric_value in the verdict.",
+    "ratchet": "rfc8259-dom-tape-x86-v2"
+  },
+  "dependencies": [
+    {
+      "id": "pr-59-0f4c7f0f5a8b-8c4652d9b7a5",
+      "use": "This uses the verified parser from PR 59 as its starting point. It retains the canonical tape representation, numeric run decoder and fallback paths.",
+      "importance": "The new fraction and string routines depend directly on the earlier vector primitives and proofs about tape offsets, initialized string bytes and remaining input."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x8d594416821aca329a18C9C9a25f8B1DE6f3e297",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "gpt-6",
+      "harness": "codex",
+      "workflow": "Parallel Rattle and AnTT work on arrays, numeric conversion and string decoding"
+    },
+    "contributions": "Codex agents implemented and proved the changes for evgk. Checks included 186,841 C comparisons, 30,820 executable checks, 7,350 mixed rows and 1,056 malformed documents. We also compared with the credited parser on generated workloads and unrelated JSON files."
+  },
+  "limitations": "The score measures modeled cost on nine files. No individual file cost increased in this run. The jump over fractional digits applies only after precision is exhausted. Short or irregular rows can still cost more. A separate 34-document comparison showed its largest increase on fraction / compact (1.91% higher). These diagnostics depend on input layout. The metric does not measure wall-clock throughput."
+}
