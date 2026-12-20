@@ -1,0 +1,54 @@
+{
+  "schema_version": 3,
+  "problem": "rattle-json-ratchets",
+  "kind": "algorithm",
+  "title": "Resume numeric runs after mixed values and batch string escapes at 4,482 cycles/kB",
+  "claim": "The rfc8259-dom-tape-x86-v2 score drops from 4,649 to 4,482 modeled cycles per 1,000 bytes, a 3.59% reduction. Across the nine files the mean falls from 3,192 to 3,102 and the maximum from 6,107 to 5,863. Both implementations target the same canonical DOM tape.",
+  "novelty": "The previous parser batched a numeric prefix of a nested array, then handled the remainder one value at a time. Here a mixed value no longer determines the strategy for the rest of the row. After parsing it, resume_numbers can return to bulk numeric decoding at the next comma. Its contract relates the original and new parse_array_rest states and accounts for the number of values, output positions, remaining input, and fuel. The digit vector checks the leading-zero constraint in its first lane. The numeric kernels use the sign offset to construct the tape header directly, and the nested decoder checks consecutive nine-place decimal layouts before shorter forms. For array decimals with a single digit before the point, the longer cases reuse the first eight fractional digits. The same validated mask now covers two, three and ten fractional digits as well. For text, reversing the signed vector comparison allows a memory operand for the threshold. The string decoder joins two simple-escape groups across an ordinary ASCII span and can then take another ASCII block. stage_more accounts separately for bytes consumed, grammar steps and the initialized output. It leaves Unicode and uncertain suffixes to the general path. A five-byte lookahead handles compact and spaced key separators while keeping the general whitespace fallback.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/988ddbba5b0dfff6930a47e65c2a28bb02e0331b/research/artifacts/dom-nested-number-runs.json",
+      "relationship": "We extend the verified parser from PR 58. It supplies the DOM grammar, the array prefix decoder, and the general scalar and Unicode paths."
+    }
+  ],
+  "research_direction": "Recover bulk parsing inside heterogeneous arrays and strings while preserving canonical tape semantics.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/988ddbba5b0dfff6930a47e65c2a28bb02e0331b/research/artifacts/dom-nested-number-runs.json",
+        "relationship": "We extend the verified parser from PR 58. It supplies the DOM grammar, the array prefix decoder, and the general scalar and Unicode paths.",
+        "title": "Nine-file DOM parser from PR 58",
+        "authors": [
+          "evgk"
+        ],
+        "priority_evidence": "The GenLayer ledger credited pr-58-988ddbba5b0d-445d6ae44505 at 4,649 modeled cycles per 1,000 bytes. GitHub merged the artifact in 169893140379b9c74663a220adb83feb14434229."
+      }
+    ],
+    "discovery_basis": "We profiled the credited parser, developed independent array, digit and string changes, and tested the combined implementation on mixed and malformed inputs. A synthetic test with one nonnumeric element between two numeric runs exposed unused opportunities in the second run."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/dom-vector-bounds-and-number-words.json",
+    "reproduce": "Use the verifier at f009bc78a9c7057963bb842320301bd923b2a112 and its pinned image. Write the JSON value of ratchet.rattle_json_dom.ratchet_config(\"rfc8259-dom-tape-x86-v2\") to config.json. Run python3 scripts/verify_ratchet.py --checker rattle-json-dom-v1 --artifact research/artifacts/dom-vector-bounds-and-number-words.json --ratchet-config config.json --output verdict.json from the verifier root using the absolute artifact path. Read ratchet.metric_value in the verdict.",
+    "ratchet": "rfc8259-dom-tape-x86-v2"
+  },
+  "dependencies": [
+    {
+      "id": "pr-58-988ddbba5b0d-445d6ae44505",
+      "use": "We extend the verified parser from PR 58. It supplies the DOM grammar, the array prefix decoder, and the general scalar and Unicode paths.",
+      "importance": "The new resumption and vector routines build on its tape, string position, fuel and span invariants. The predecessor is a direct implementation dependency."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x8d594416821aca329a18C9C9a25f8B1DE6f3e297",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "gpt-6",
+      "harness": "codex",
+      "workflow": "Parallel Rattle and AnTT work on arrays, numeric conversion and string decoding"
+    },
+    "contributions": "Codex agents implemented and proved the changes for evgk. Checks included 186,841 C comparisons, 30,820 executable checks, 7,350 mixed rows and 1,056 malformed documents. We also compared with the credited parser on generated workloads and unrelated JSON files."
+  },
+  "limitations": "The nine-file score is a modeled cost on the official corpus. No individual file cost increased in this run. Numeric resumption pays off most when a mixed element is followed by many numbers. On a separate test with short integers, the cost was 6.01% higher. Variable runs of escapes and irregular whitespace can also reduce the gains. The off-corpus measurements are approximate and are outside the scored set."
+}
