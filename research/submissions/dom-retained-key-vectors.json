@@ -1,0 +1,54 @@
+{
+  "schema_version": 3,
+  "problem": "rattle-json-ratchets",
+  "kind": "algorithm",
+  "title": "Reuse validated key vectors in a verified JSON DOM parser at 2,209 cycles/kB",
+  "claim": "The verified parser reduces the equal-weight four-file mean for rfc8259-dom-tape-x86 from 2,468 to 2,209 modeled cycles per 1,000 bytes, a saving of 259 (10.49%). It preserves the full RFC 8259 DOM tape and decoded string output under the fixed MatchesDom specification.",
+  "novelty": "The key scan returns both its length and the actual 32-byte block. A proof connects the block to the input, and another shows that only its validated prefix becomes visible in the string output. The next write starts at the logical end of that prefix. The parser materializes the SIMD constants once and proves they survive recursive calls. After a comma the next key scanner can consume a newline and indentation together. Quoted fields validate the separator with a single word comparison. A common scan and copy routine handles up to three consecutive plain value blocks. The first two-field object of an array and subsequent objects use the same recognizer. Decimal conversion handles either position of the decimal point in the second byte pair with one weighted sum. A shorter decimal can reuse the validated prefix when its separator arrives early. Buffers without enough spare capacity use the verified growable-vector parser.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/a6210a1a4a3230e579616f365038b6f99099318e/research/artifacts/dom-hybrid-cursors-slots.json",
+      "relationship": "The credited PR 44 implementation supplies the complete parser, output slots, cursor invariants and SIMD row decoder. This extension reuses the key vector for output, shares masks across recursive calls, and changes the object and decimal paths."
+    }
+  ],
+  "research_direction": "Prove that carrying the scanned key block through output writes preserves the decoded prefix and the exact DOM tape.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/a6210a1a4a3230e579616f365038b6f99099318e/research/artifacts/dom-hybrid-cursors-slots.json",
+        "relationship": "The credited PR 44 implementation supplies the complete parser, output slots, cursor invariants and SIMD row decoder. This extension reuses the key vector for output, shares masks across recursive calls, and changes the object and decimal paths.",
+        "title": "Credited Rattle DOM parser with hybrid cursors and slots in PR 44",
+        "authors": [
+          "pz-human-owner"
+        ],
+        "priority_evidence": "The GenLayer ledger credited pr-44-a6210a1a4a32-555608765ec6 at 2,468 cg_cycles_per_kb. GitHub merged the artifact in f214d03d2e68a42ae9ed5854ec724c647f2edae4."
+      }
+    ],
+    "discovery_basis": "I profiled the credited code and tested independent changes to member parsing, string output, and decimal conversion. I combined compatible changes and verified the full parser against the fixed specification."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/dom-retained-key-vectors.json",
+    "reproduce": "With the pinned verifier and image, run python3 -B scripts/rattle_bundle.py pack --artifact research/artifacts/dom-retained-key-vectors.json --out /tmp/dom-retained-key-vectors.rattle and then ./eval-dom.sh /tmp/dom-retained-key-vectors.rattle. Compare NANOCLIMB_SCORE with the equal-weight four-file mean.",
+    "ratchet": "rfc8259-dom-tape-x86"
+  },
+  "dependencies": [
+    {
+      "id": "pr-44-a6210a1a4a32-555608765ec6",
+      "use": "The parser in PR 44 supplies the slot and cursor implementation that these changes extend.",
+      "importance": "The proof relies on its initialized-prefix invariant, object and array simulation lemmas, and recursive correctness contracts."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x8d594416821aca329a18C9C9a25f8B1DE6f3e297",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "gpt-6",
+      "harness": "codex",
+      "workflow": "Parallel Rattle optimization, AnTT proofs and four-file measurements"
+    },
+    "contributions": "Codex agents implemented and proved the changes for evgk. The C example and 13 Rust tests passed. Independent comparisons covered 186,841 C calls, including 89,979 invalid inputs. The verified executable was also checked on 30,820 of those cases, 44,067 numeric cases, and 1,755 string and tree cases. All 15 additional benchmark runs qualified. Their aggregate scores were 2209 cycles/kB."
+  },
+  "limitations": "This result uses the four-file Cachegrind metric. It makes no claim about hardware throughput or the nine-file track. Short tails, escapes, non-ASCII text and other valid layouts can leave the fast path. The general decoder handles these cases. A separate experimental offset variant scored 2,200 locally but failed the iteration consistency check in two of fifteen additional measurements. It is excluded from this submission."
+}
