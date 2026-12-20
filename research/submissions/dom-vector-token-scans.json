@@ -1,0 +1,54 @@
+{
+  "schema_version": 3,
+  "problem": "rattle-json-ratchets",
+  "kind": "algorithm",
+  "title": "Verify shared digit masks and compact JSON key scans at 3,783 cycles/kB",
+  "claim": "The rfc8259-dom-tape-x86-v2 score drops from 3,988 to 3,783 modeled cycles per 1,000 bytes, a 5.14% reduction. Across the nine files the mean moves from 2,930 to 2,895 and the maximum from 5,046 to 4,671. Both implementations target the same canonical DOM tape.",
+  "novelty": "The parser reuses one vector digit mask for short integers and six-digit fractions. The first non-digit selects the conversion width. Each path also checks its delimiter and proves how much input remains. The one-digit path allows zero. A separate decimal path combines three integer digits and one fractional digit into a four-digit mantissa with exponent -1. Numeric array lookahead avoids starting a run on a following string.\n\nFor a single-byte key, one masked 32-bit comparison validates both quotes, the colon and the top three key bits. The proof recovers the punctuation and establishes that bytes from 0x60 through 0x7f are legal unescaped characters. Inlining the compact object parser allows a full-width scan of the next string. The ordinary parser handles other key shapes and short input. For whitespace around a colon, the key parser reuses the array whitespace scanner and checks that 34 bytes remain before field dispatch.\n\nA single 256-entry table holds the escape byte and either a hexadecimal digit or an invalid marker in separate bit ranges. Four shifts supply the four digit weights while retaining the marker. Four-byte UTF-8 validation adds one to the lead byte when the second byte is at least 0x90. The adjusted byte must be between 0xf1 and 0xf4 inclusive and each continuation byte must be valid. The specification, fallback grammar and output format are unchanged.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/00fd9c21813b0b29f041054d4243e1e9b4a6fdfb/research/artifacts/dom-compact-objects-and-five-tuples.json",
+      "relationship": "The starting point is the credited implementation from PR 66. This contribution keeps its canonical DOM tape, four-member object and five-number array recognizers, and general parser."
+    }
+  ],
+  "research_direction": "Reduce the cost of validating numeric fields and object keys while preserving the canonical JSON DOM tape.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/00fd9c21813b0b29f041054d4243e1e9b4a6fdfb/research/artifacts/dom-compact-objects-and-five-tuples.json",
+        "relationship": "The starting point is the credited implementation from PR 66. This contribution keeps its canonical DOM tape, four-member object and five-number array recognizers, and general parser.",
+        "title": "Nine-file DOM parser from PR 66",
+        "authors": [
+          "pz-human-owner"
+        ],
+        "priority_evidence": "The GenLayer ledger credited pr-66-00fd9c21813b-5d86c324837b at 3,988 modeled cycles per 1,000 bytes. GitHub merged the artifact in 1c00d9e198dd50968055d7cd675fa7970d0c9f95."
+      }
+    ],
+    "discovery_basis": "We profiled the credited implementation, compared scalar and vector digit tests, and measured how inlining affects object parsing. We proved the new masked key comparison and checked generated examples around numeric widths, punctuation, UTF-8 limits and short buffers."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/dom-vector-token-scans.json",
+    "reproduce": "Use the verifier at f009bc78a9c7057963bb842320301bd923b2a112 and its pinned image. Write the JSON value of ratchet.rattle_json_dom.ratchet_config(\"rfc8259-dom-tape-x86-v2\") to config.json. Run python3 scripts/verify_ratchet.py --checker rattle-json-dom-v1 --artifact research/artifacts/dom-vector-token-scans.json --ratchet-config config.json --output verdict.json from the verifier root using the absolute artifact path. Read ratchet.metric_value in the verdict.",
+    "ratchet": "rfc8259-dom-tape-x86-v2"
+  },
+  "dependencies": [
+    {
+      "id": "pr-66-00fd9c21813b-5d86c324837b",
+      "use": "The starting point is the credited implementation from PR 66. This contribution keeps its canonical DOM tape, four-member object and five-number array recognizers, and general parser.",
+      "importance": "The new checks replace scalar tests in the credited recognizers. The existing postconditions connect recognition to parsing and preserve the initialized tape and strings."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x8d594416821aca329a18C9C9a25f8B1DE6f3e297",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "gpt-6",
+      "harness": "codex",
+      "workflow": "Parallel Rattle and AnTT work on arrays, numeric conversion and string decoding"
+    },
+    "contributions": "Codex agents implemented and proved the changes for evgk. Checks included 186,841 C comparisons, 30,820 executable checks, 7,350 mixed rows and 1,056 malformed documents. We also compared with the credited parser on generated workloads and unrelated JSON files."
+  },
+  "limitations": "Most of the reduction is on the worst file. Costs rose on twitter.json by 17, github_events.json by 26, mesh.json by 40, gsoc-2018.json by 13. The short-integer scan needs 16 input bytes. The compact object path requires a 56-byte window from the string payload. Shorter inputs may miss these paths. In a separate 34-document comparison the largest relative cost was on arrays / tinyobj (2.88% higher). Generated batches of short decimals measured 48.00% lower and nested objects 14.37% lower. The metric measures modeled cycles and does not predict wall-clock throughput."
+}
