@@ -13,13 +13,15 @@
       "evidenceKind": "ratchet",
       "verification": "verified",
       "title": "Reuse validated key vectors in a verified JSON DOM parser at 2,209 cycles/kB",
-      "status": "verifying",
+      "status": "submitted",
       "points": "0",
       "impact": null,
-      "dependencies": [],
+      "dependencies": [
+        "pr-44-a6210a1a4a32-555608765ec6"
+      ],
       "report": "reports/pr-52-62177c34aa1c-50863b07b4a1.json",
       "run": "https://github.com/MuncleUscles/rattle-json-ratchets/actions/runs/50562343936",
-      "updatedAt": "2026-12-20T01:03:34.002Z",
+      "updatedAt": "2026-12-20T01:03:37.181Z",
       "commentId": 7877884627,
       "githubAuthorId": 7331668,
       "prCreatedAt": "2026-12-20T00:55:45Z",
