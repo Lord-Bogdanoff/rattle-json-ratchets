@@ -1,0 +1,54 @@
+{
+  "schema_version": 3,
+  "problem": "rattle-json-ratchets",
+  "kind": "algorithm",
+  "title": "Share wide digit conversion and parse short numeric pairs at 4,849 cycles/kB",
+  "claim": "The verified rfc8259-dom-tape-x86-v2 score falls from 5,283 to 4,849 modeled cycles per 1,000 bytes, a reduction of 434 (8.22%). The mean decreases from 3,579 to 3,261 and the worst case from 6,987 to 6,437.",
+  "novelty": "Read a validated block as two eight-digit groups. A shared vector routine handles both sixteen whole digits and a decimal point followed by fifteen digits. In the second case the point contributes zero in the first lane. For scientific notation the parser checks both the exponent marker and sign together, then consumes one to three digits if the exponent ends there. Other shapes retain the general grammar. Reserve the array opener and write the two words of a numeric first element in one step. For nested pairs, check both cells and delimiters before writing six tape words. Each cell independently accepts a one- or two-digit unsigned integer or a decimal with a single digit on each side of the point. Whitespace after the comma is allowed. Unmatched pairs return to ordinary array parsing. Construct the newline and indentation vector once per document and reuse it when finding keys. The same vector now serves object boundaries. After a backslash the decoder tests for a Unicode escape and immediately scans the next ASCII run. Both regular and escaped keys reach the same value dispatch. The short string tail uses a smaller scalar loop.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/0f8f6ca934f9b4e084e10f13fa8948d3ec130720/research/artifacts/dom-key-resume-and-decimal-windows.json",
+      "relationship": "The parser from PR 55 supplies the tape layout, vectorized prefix handling, digit conversion and fallback grammar. This submission extends its array and object parsers."
+    }
+  ],
+  "research_direction": "Share digit conversion across integer and decimal parsing and reduce nested array overhead.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/0f8f6ca934f9b4e084e10f13fa8948d3ec130720/research/artifacts/dom-key-resume-and-decimal-windows.json",
+        "relationship": "The parser from PR 55 supplies the tape layout, vectorized prefix handling, digit conversion and fallback grammar. This submission extends its array and object parsers.",
+        "title": "Nine-file DOM parser from PR 55",
+        "authors": [
+          "evgk"
+        ],
+        "priority_evidence": "The GenLayer ledger credited pr-55-0f8f6ca934f9-2334f2ac05db at 5,283 modeled cycles per 1,000 bytes. GitHub merged the artifact in 13aa540586fda7ef76b8eedd70a478d9da4e580a."
+      }
+    ],
+    "discovery_basis": "We measured the credited parser with instruction profiles, combined independent changes and compared complete tape and string outputs with the reference encoder."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/dom-shared-digit-blocks-and-short-rows.json",
+    "reproduce": "Use the verifier at f009bc78a9c7057963bb842320301bd923b2a112 and its pinned image. Write the JSON value of ratchet.rattle_json_dom.ratchet_config(\"rfc8259-dom-tape-x86-v2\") to config.json. Run python3 scripts/verify_ratchet.py --checker rattle-json-dom-v1 --artifact research/artifacts/dom-shared-digit-blocks-and-short-rows.json --ratchet-config config.json --output verdict.json from the verifier root using the absolute artifact path. Read ratchet.metric_value in the verdict.",
+    "ratchet": "rfc8259-dom-tape-x86-v2"
+  },
+  "dependencies": [
+    {
+      "id": "pr-55-0f8f6ca934f9-2334f2ac05db",
+      "use": "The parser from PR 55 supplies the tape layout, vectorized prefix handling, digit conversion and fallback grammar. This submission extends its array and object parsers.",
+      "importance": "The proof uses its cursor, byte-prefix and tape invariants to justify when the new paths can commit a complete value."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x8d594416821aca329a18C9C9a25f8B1DE6f3e297",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "gpt-6",
+      "harness": "codex",
+      "workflow": "Parallel Rattle and AnTT work on numbers, arrays and key handling"
+    },
+    "contributions": "Codex agents implemented and proved the parser changes for evgk. Tests included 186,841 independent C comparisons, 30,820 corresponding executable checks, three numeric suites, 5,495 string and tree checks, and separate mixed-spacing tests. We compared against the predecessor on eight fresh generated inputs and eight unrelated installed JSON files."
+  },
+  "limitations": "All nine scoring files improve. The mean modeled cost fell 7.30% across eight fresh generated inputs. Higher costs occurred on long-text (+4.34%), dict (+1.34%). On eight unrelated installed JSON files the mean fell 3.78%. Higher costs occurred on entries.json (+8.08%). The short pair path covers a limited range of numbers. The model and these small samples cannot establish a hardware speedup. Buffer reservation still follows PR 55."
+}
