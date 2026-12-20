@@ -13,13 +13,15 @@
       "evidenceKind": "ratchet",
       "verification": "verified",
       "title": "Keep keys across arbitrary JSON whitespace and verify faster mixed arrays at 5,952 cycles/kB",
-      "status": "verifying",
+      "status": "submitted",
       "points": "0",
       "impact": null,
-      "dependencies": [],
+      "dependencies": [
+        "pr-53-6f62d4ac1d1e-aa43d0752ac4"
+      ],
       "report": "reports/pr-54-707c818cd39d-642b07d96442.json",
       "run": "https://github.com/MuncleUscles/rattle-json-ratchets/actions/runs/50565597746",
-      "updatedAt": "2026-12-20T01:56:20.814Z",
+      "updatedAt": "2026-12-20T01:56:24.266Z",
       "commentId": 7878520632,
       "githubAuthorId": 7331668,
       "prCreatedAt": "2026-12-20T01:46:24Z",
