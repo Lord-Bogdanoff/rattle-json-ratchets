@@ -1,0 +1,70 @@
+{
+  "schema_version": 3,
+  "problem": "rattle-json-ratchets",
+  "kind": "algorithm",
+  "title": "Batch decimal and array parsing and decode adjacent escapes on the nine-file DOM track",
+  "claim": "The pinned isolated rfc8259-dom-tape-x86-v2 evaluator measured 6880 cg_cycles_per_kb against the credited 8764 in PR 51. The integer mean across nine files is 4221. The maximum is 9540 on adversarial_stress. The output tape and decoded strings satisfy the frozen DOM specification.",
+  "novelty": "The numeric array loop scans short integer pairs of digits, bounded fractions and short unsigned exponents without restarting the number grammar. A compact nested array containing a decimal followed by an integer can write all six tape words after checking both values, the separator and the closing bracket. A proof patches the opening tag and establishes the exact suffix, count and tape. A separate vector reduction handles four whole and nine fractional digits in groups of four, three, four and two. It discards two lookahead bytes. Long integers extend the first nine digits with seven or eight more. The string loop decodes adjacent escapes together and resumes the ASCII scan. The low-surrogate scanner recognizes a lowercase hex prefix and still accepts mixed case. Other layouts retain the complete grammar. Earlier checks of the same PR measured 12679, 8786, 8284 and 7365. This version extends the original PR 44 seed and keeps its PR 41 dependency.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/a6210a1a4a3230e579616f365038b6f99099318e/research/artifacts/dom-hybrid-cursors-slots.json",
+      "relationship": "I extended the verified parser from PR 44 (dom-hybrid-cursors-slots), using its cursor representation, digit reducers, recursive grammar, object batches, Unicode decoder and proofs as the starting point for the universal track."
+    },
+    {
+      "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/5811260e19aedd77eddacde0b8b5374d5a659f13/research/artifacts/dom-paired-decimal-slots.json",
+      "relationship": "The paired decimal path in the relay derives from PR 41. I used the digit group layout and proof obligations in that implementation when developing the revised parallel reduction."
+    }
+  ],
+  "research_direction": "Reduce repeated parsing of numbers, compact nested arrays and adjacent escapes while proving the exact tape and unread suffix.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/a6210a1a4a3230e579616f365038b6f99099318e/research/artifacts/dom-hybrid-cursors-slots.json",
+        "title": "Verified DOM parser from PR 44",
+        "authors": [
+          "pz-human-owner"
+        ],
+        "relationship": "I extended the verified parser from PR 44 (dom-hybrid-cursors-slots), using its cursor representation, digit reducers, recursive grammar, object batches, Unicode decoder and proofs as the starting point for the universal track.",
+        "priority_evidence": "Public verified record pr-44-a6210a1a4a32-555608765ec6 predates this extension. The linked artifact identifies the exact code used."
+      },
+      {
+        "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/5811260e19aedd77eddacde0b8b5374d5a659f13/research/artifacts/dom-paired-decimal-slots.json",
+        "authors": [
+          "evgk"
+        ],
+        "title": "Verified paired decimal parser from PR 41",
+        "relationship": "The paired decimal path in the relay derives from PR 41. I used the digit group layout and proof obligations in that implementation when developing the revised parallel reduction.",
+        "priority_evidence": "Credited record pr-41-5811260e19ae-f8ab3b804018 contains the paired decimal path and predates these changes."
+      }
+    ],
+    "discovery_basis": "I used the frozen specification, the verified parser artifact cited above and numeric results from the public ledger and hosted checks. I compared local variants with the pinned isolated verifier. This is an incremental result for this target and makes no global priority claim."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/dom-bounded-decimals-and-spaces.json",
+    "reproduce": "Run pnp check research/submissions/dom-bounded-decimals-and-spaces.json and pnp preflight PR_NUMBER --wait. To reproduce locally, use scripts/rattle_bundle.py pack --artifact research/artifacts/dom-bounded-decimals-and-spaces.json --out candidate/dom_parser.rattle and run ./eval-dom-v2.sh with the pinned verifier and a packer that emits rattle-json-dom-v1 for rfc8259-dom-tape-x86-v2.",
+    "ratchet": "rfc8259-dom-tape-x86-v2"
+  },
+  "dependencies": [
+    {
+      "id": "pr-44-a6210a1a4a32-555608765ec6",
+      "use": "I extended the verified parser from PR 44 (dom-hybrid-cursors-slots), using its cursor representation, digit reducers, recursive grammar, object batches, Unicode decoder and proofs as the starting point for the universal track.",
+      "importance": "This artifact is the verified DOM relay seed and supplies the general parser and fallback proofs."
+    },
+    {
+      "id": "pr-41-5811260e19ae-f8ab3b804018",
+      "use": "The paired decimal path in the relay derives from PR 41. I used the digit group layout and proof obligations in that implementation when developing the revised parallel reduction.",
+      "importance": "Its packed digit layout supplies the basis for the revised two-lane decimal reduction."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x9749f3ae9865a4723105D4c518696aF6397A6067",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "Codex"
+    },
+    "contributions": "Using Codex, I wrote the numeric array loop and its continuation invariant, proved the digit-run and fractional conversion paths, unified string classification across keys and values, revised escape handling, and measured the complete parser and intermediate versions with the pinned isolated verifier."
+  },
+  "limitations": "The score is the pinned checker’s virtual cycle metric on its nine files. It does not predict native throughput or the cost on every input. Unrecognized layouts take the general grammar. The final score and eligibility depend on the independent arena run and the record at review time."
+}
