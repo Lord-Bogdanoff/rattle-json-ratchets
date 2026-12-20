@@ -1,0 +1,54 @@
+{
+  "schema_version": 3,
+  "problem": "rattle-json-ratchets",
+  "kind": "algorithm",
+  "title": "Batch two-byte UTF-8 and validate adjacent JSON numbers at 3,632 modeled cycles/kB",
+  "claim": "The parser for rfc8259-dom-tape-x86-v2 scores 3,632 modeled cycles per 1,000 input bytes in the pinned local verifier. That is 151 fewer cycles (3.99%) than the credited score of 3,783 in PR 67. Across all nine files the mean falls from 2,895 to 2,836 and the highest file cost falls from 4,671 to 4,429. The artifact targets the same RFC 8259 DOM tape and decoded string bytes.",
+  "novelty": "Two-byte UTF-8 runs now have a vector scan of their own. One comparison checks alternating lead and continuation ranges in 16 lanes. The first failed range check limits the prefix to whole pairs. The proof advances the input by two bytes per accepted character and spends one unit of parser fuel per pair. The string loop shares immutable masks and a staged ASCII scan across keys and values. After a key, the parser checks for an adjacent colon or a single whitespace byte before using the general gap scan. For Unicode escapes, two tables store the four contributions to a hex code unit. The decoder stores simple escapes in the spare low byte of one table. An invalid digit contributes at least 65536, outside the range of a UTF-16 unit. Valid code units still go through surrogate handling. Inside arrays, the caller proves that whitespace has already been removed. This lets the child parser dispatch directly to number and literal paths. The numeric row path handles first and later children. When two commas suggest a pair of four-digit integers and the first value has no minus sign, the parser defers to the existing array code, which can read a pair at a time. Both paths check the syntax. A separate loop consumes comma-separated numbers without a space. It only advances after a complete numeric parse and returns the unconsumed comma when a mixed array resumes. A vector test in the five-number path validates six fractional digits, the separator and the start of the next scientific number together. A successful decimal scan returns the checked width to select the number header. Field number parsing uses a signed exponent adjustment and a short integer path. The new proofs relate the scans to the scalar specification, including cursor bounds, whitespace and the exact unconsumed suffix. The output format and the benchmark are unchanged.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/1b040be2be1689ca5616ace0eb49a44baa2692aa/research/artifacts/dom-vector-token-scans.json",
+      "relationship": "The credited parser from PR 67 supplies the DOM tape, vector token scans and ordinary parsing paths. This extension builds on those paths for UTF-8, escape decoding, number conversion and nested values."
+    }
+  ],
+  "research_direction": "Reduce the cost of decoding multilingual strings, Unicode escapes and adjacent numbers while preserving RFC 8259 DOM output.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/1b040be2be1689ca5616ace0eb49a44baa2692aa/research/artifacts/dom-vector-token-scans.json",
+        "relationship": "The credited parser from PR 67 supplies the DOM tape, vector token scans and ordinary parsing paths. This extension builds on those paths for UTF-8, escape decoding, number conversion and nested values.",
+        "title": "Nine-file DOM parser from PR 67",
+        "authors": [
+          "evgk"
+        ],
+        "priority_evidence": "The GenLayer ledger credited pr-67-1b040be2be16-5d309983c948 at 3,783 modeled cycles per 1,000 bytes. GitHub merged the artifact in 9962c078575f8e33255a033fb0d96139f85bce76."
+      }
+    ],
+    "discovery_basis": "Starting with the credited parser, we measured the cost of scanning different UTF-8 widths, escaped text and nested numeric rows. We combined useful changes and tested complete DOM outputs on generated documents, malformed boundaries and independent JSON files."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/dom-shared-decoding.json",
+    "reproduce": "Use pnp.fun at f009bc78a9c7057963bb842320301bd923b2a112 and its pinned image. Write the JSON value of ratchet.rattle_json_dom.ratchet_config(\"rfc8259-dom-tape-x86-v2\") to config.json. Run python3 scripts/verify_ratchet.py --checker rattle-json-dom-v1 --artifact research/artifacts/dom-shared-decoding.json --ratchet-config config.json --output verdict.json from the verifier root using the absolute artifact path. Read ratchet.metric_value in the verdict.",
+    "ratchet": "rfc8259-dom-tape-x86-v2"
+  },
+  "dependencies": [
+    {
+      "id": "pr-67-1b040be2be16-5d309983c948",
+      "use": "The credited parser from PR 67 supplies the DOM tape, vector token scans and ordinary parsing paths. This extension builds on those paths for UTF-8, escape decoding, number conversion and nested values.",
+      "importance": "The starting parser establishes how the tape and string cursors correspond to the reference parser. The new batching proofs preserve that correspondence at each return to scalar parsing."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x8d594416821aca329a18C9C9a25f8B1DE6f3e297",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "gpt-6",
+      "harness": "codex",
+      "workflow": "Parallel Rattle implementation, AnTT proofs and independent DOM comparisons"
+    },
+    "contributions": "Codex agents working for evgk designed and proved the UTF-8 scan, hex tables, numeric and nested dispatch changes, then verified the combined artifact and compared the compiled parser against the credited version."
+  },
+  "limitations": "The score measures the pinned Cachegrind model for nine public inputs. The design was tuned on that suite. The improvement depends on text mix, numeric widths and layout. Costs rose on twitter.json by 36, citm_catalog.json by 35, canada.json by 20, github_events.json by 2, gsoc-2018.json by 2. In a separate set of 40 generated string documents, 35 improved. The highest relative cost increase was on tiny-word-ASCII (4.08% higher). Short strings and irregular arrays may pay for a probe that ends in the general path. The proofs establish the parser contract. They make no claim about native throughput or performance on arbitrary workloads."
+}
