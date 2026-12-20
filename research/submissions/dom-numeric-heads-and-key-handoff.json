@@ -1,0 +1,54 @@
+{
+  "schema_version": 3,
+  "problem": "rattle-json-ratchets",
+  "kind": "algorithm",
+  "title": "Align variable-width decimals and share array parsing at 4,160 cycles/kB",
+  "claim": "The rfc8259-dom-tape-x86-v2 score drops from 4,311 to 4,160 modeled cycles per 1,000 bytes, a 3.50% reduction. Across the nine files the mean falls from 3,038 to 2,953 and the maximum from 5,584 to 5,367. Both implementations target the same canonical DOM tape.",
+  "novelty": "The variable-width decimal path now aligns digits in two 64-bit lanes. For a validated decimal with one integer digit and seven to thirteen fractional digits, the first lane contains six fractional digits. The parser shifts the remaining digits into position in the second lane and reuses the packed decimal reducer. A single length lookup gives the shift and the power of ten that joins the two pieces. The proof relates both the alignment and the combined mantissa to the scalar digit scan.\n\nFor example, in 1.23456789 the two parts represent 1234567 and 89. The length selects a shift of 48 bits and a scale of 100. The result is 123456789 with decimal exponent -8. The probe checks the following comma and leaves it for the caller. Other shapes can still use the general number parser.\n\nThe opening element and later array elements share the child parser. A mask checks tenths with two to four integer digits. Integer parsing returns the stop byte with the magnitude and remaining slice, and the field parser uses it to decide whether a fraction or exponent can follow.\n\nThe key parser recognizes additional whitespace around the colon. The escaped-key path shares the initialized output slice, checks the fixed prefix of low surrogates and resumes the ASCII scan directly after a Unicode escape. A closing quote after a UTF-8 run and its ASCII suffix can finish the string in that iteration. The specification and output tape are unchanged.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/4b100322066a187fe6ea07dcd909ede1b2fe15f8/research/artifacts/dom-shared-slots-and-decimal-masks.json",
+      "relationship": "This uses the verified parser from PR 60 as its starting point. It retains the canonical tape representation, numeric run decoder and fallback paths."
+    }
+  ],
+  "research_direction": "Prove a variable-width packed decimal conversion and reuse the array and string decoders across more JSON layouts.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/4b100322066a187fe6ea07dcd909ede1b2fe15f8/research/artifacts/dom-shared-slots-and-decimal-masks.json",
+        "relationship": "This uses the verified parser from PR 60 as its starting point. It retains the canonical tape representation, numeric run decoder and fallback paths.",
+        "title": "Nine-file DOM parser from PR 60",
+        "authors": [
+          "evgk"
+        ],
+        "priority_evidence": "The GenLayer ledger credited pr-60-4b100322066a-caab6178156d at 4,311 modeled cycles per 1,000 bytes. GitHub merged the artifact in 7371be16b5a2c74ae5c2d53a6092547e64cb71dc."
+      }
+    ],
+    "discovery_basis": "We profiled the credited parser, isolated branch costs in variable-width decimals and tested alternate digit alignments, array entry paths and escape handling. The differential cases include exponents, malformed tails, Unicode and mixed nesting. Separate generated documents measure behavior outside the nine benchmark files."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/dom-numeric-heads-and-key-handoff.json",
+    "reproduce": "Use the verifier at f009bc78a9c7057963bb842320301bd923b2a112 and its pinned image. Write the JSON value of ratchet.rattle_json_dom.ratchet_config(\"rfc8259-dom-tape-x86-v2\") to config.json. Run python3 scripts/verify_ratchet.py --checker rattle-json-dom-v1 --artifact research/artifacts/dom-numeric-heads-and-key-handoff.json --ratchet-config config.json --output verdict.json from the verifier root using the absolute artifact path. Read ratchet.metric_value in the verdict.",
+    "ratchet": "rfc8259-dom-tape-x86-v2"
+  },
+  "dependencies": [
+    {
+      "id": "pr-60-4b100322066a-caab6178156d",
+      "use": "This uses the verified parser from PR 60 as its starting point. It retains the canonical tape representation, numeric run decoder and fallback paths.",
+      "importance": "The new alignment proof and array dispatcher extend the existing packed digit reducer and the proofs about initialized rows, tape offsets and remaining input."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x8d594416821aca329a18C9C9a25f8B1DE6f3e297",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "gpt-6",
+      "harness": "codex",
+      "workflow": "Parallel Rattle and AnTT work on arrays, numeric conversion and string decoding"
+    },
+    "contributions": "Codex agents implemented and proved the changes for evgk. Checks included 186,841 C comparisons, 30,820 executable checks, 7,350 mixed rows and 1,056 malformed documents. We also compared with the credited parser on generated workloads and unrelated JSON files."
+  },
+  "limitations": "The score measures modeled cost on nine files. Costs rose on canada.json by 2. The vector decimal path requires a sufficient input window and a validated digit layout. Short inputs, other separators and irregular precision can take different paths. In a separate 34-document comparison the largest relative cost was on arrays / nested (12.77% higher). Other generated batches also show tradeoffs on rows of short decimals (17.76% higher) and nested objects (12.81% higher). The metric does not measure wall-clock throughput."
+}
