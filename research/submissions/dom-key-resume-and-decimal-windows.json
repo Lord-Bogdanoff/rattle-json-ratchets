@@ -1,0 +1,54 @@
+{
+  "schema_version": 3,
+  "problem": "rattle-json-ratchets",
+  "kind": "algorithm",
+  "title": "Resume partially decoded keys and group decimal digits at 5,283 cycles/kB",
+  "claim": "This verified parser reduces the rfc8259-dom-tape-x86-v2 score from 5,952 to 5,283 modeled cycles per 1,000 bytes, a saving of 669 (11.24%). The mean falls from 3,837 to 3,579 and the worst file falls from 8,067 to 6,987.",
+  "novelty": "Keep the validated part of a key when a vector ends or encounters an escape. Resume at that position and handle a leading ASCII Unicode escape before scanning the next block. Decoded keys now use the same field parser as ordinary keys. Classify the decimal point and fraction together for a common range of widths. Group digits with vector arithmetic. A separate path for scientific notation in object fields checks the fraction width before applying the exponent. After a numeric array run ends, later mixed elements use the general parser. Share the general number parser with the coordinate fallback, freeing space for the new paths. Group UTF-8 sequences and plain ASCII runs, and share a lookup table for hex digits and simple escapes. The proofs cover the input suffix and the initialized tape and string prefixes.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/707c818cd39d2c996b039cebc8933b500328cf3c/research/artifacts/dom-vector-gaps-and-array-dispatch.json",
+      "relationship": "PR 54 provides the parser, proof infrastructure, staged output buffers, whitespace handling and previous numeric loops. This submission extends that implementation."
+    }
+  ],
+  "research_direction": "Reuse partial validation in object parsing and reduce per-digit work in number conversion.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/707c818cd39d2c996b039cebc8933b500328cf3c/research/artifacts/dom-vector-gaps-and-array-dispatch.json",
+        "relationship": "PR 54 provides the parser, proof infrastructure, staged output buffers, whitespace handling and previous numeric loops. This submission extends that implementation.",
+        "title": "Nine-file DOM parser from PR 54",
+        "authors": [
+          "evgk"
+        ],
+        "priority_evidence": "The GenLayer ledger credited pr-54-707c818cd39d-642b07d96442 at 5,952 modeled cycles per 1,000 bytes. GitHub merged the artifact in 7be0c12d51bb8dec470a26be7222fd20a0465898."
+      }
+    ],
+    "discovery_basis": "We profiled the credited parser, measured duplicate key and numeric work, and checked isolated changes with both formal proofs and differential tests before combining the optimizations."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/dom-key-resume-and-decimal-windows.json",
+    "reproduce": "Use the verifier at f009bc78a9c7057963bb842320301bd923b2a112 and its pinned image. Write the JSON value of ratchet.rattle_json_dom.ratchet_config(\"rfc8259-dom-tape-x86-v2\") to config.json. Run python3 scripts/verify_ratchet.py --checker rattle-json-dom-v1 --artifact research/artifacts/dom-key-resume-and-decimal-windows.json --ratchet-config config.json --output verdict.json from the verifier root using the absolute artifact path. Read ratchet.metric_value in the verdict.",
+    "ratchet": "rfc8259-dom-tape-x86-v2"
+  },
+  "dependencies": [
+    {
+      "id": "pr-54-707c818cd39d-642b07d96442",
+      "use": "PR 54 provides the parser, proof infrastructure, staged output buffers, whitespace handling and previous numeric loops. This submission extends that implementation.",
+      "importance": "The existing cursor invariants and proofs about initialized output connect the new prefix, string and decimal paths to the frozen DOM semantics."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x8d594416821aca329a18C9C9a25f8B1DE6f3e297",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "gpt-6",
+      "harness": "codex",
+      "workflow": "Parallel Rattle and AnTT work on key reuse, strings and decimal parsing"
+    },
+    "contributions": "Codex agents implemented and proved the parser changes for evgk. Tests included 186,841 independent C comparisons, 30,820 corresponding executable checks, three numeric suites, 5,495 string and tree checks, and separate mixed-spacing tests. We compared against the predecessor on eight fresh generated inputs and eight unrelated installed JSON files."
+  },
+  "limitations": "Eight of nine files improve. Sharing the coordinate fallback raises canada.json by 99 cycles per 1,000 bytes. On eight fresh generated files the mean modeled cost fell 1.54%, with telemetry up 7.53%, orders up 3.25% and counters up 2.71%. All eight separate installed JSON files improved, with the mean down 5.87%. These small samples cannot establish a hardware speedup. The earlier trade-off in buffer reservation remains."
+}
