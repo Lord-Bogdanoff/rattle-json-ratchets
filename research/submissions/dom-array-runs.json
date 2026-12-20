@@ -1,0 +1,54 @@
+{
+  "schema_version": 3,
+  "problem": "rattle-json-ratchets",
+  "kind": "algorithm",
+  "title": "Parse string arrays and short numeric rows in runs at 3,477 modeled cycles/kB",
+  "claim": "For rfc8259-dom-tape-x86-v2, the total parser proves MatchesDom against the frozen RFC 8259 specification. The pinned local verifier measured 3,477 modeled cycles per 1,000 input bytes, down from 3,632 by 155 (4.27%). The nine-file mean fell from 2,836 to 2,758 and the maximum fell from 4,429 to 4,196. The largest absolute reductions were on mesh.json (3,948 to 3,481) and adversarial_stress.json (4,429 to 4,196).",
+  "novelty": "The main change is how arrays advance. After a string, take_strings can decode consecutive quoted elements directly into the two output buffers. It advances the saved input cursor only after a complete element and derives the count from the two tape words per string. If the next element has another type, the general parser resumes at the unconsumed separator. A separate loop stages short two-number rows as six tape words and likewise derives the row count from tape progress. The proofs relate these cursor differences, the remaining grammar budget and the exact suffix to parse_array_rest. The same parser computes a decimal suffix from the enclosing slice and a checked width, folds ASCII bias into packed digit reductions and keeps the general number grammar for other shapes. The string decoder packs both halves of a UTF-16 surrogate pair into four UTF-8 bytes and can continue an ASCII scan across a two-byte Unicode escape. The key probe and the field parser agree on the value cursor after whitespace normalization. These changes ship together with their proofs.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/88e9ddec7d5d5e7edfb624b3f924e5b04c2c252b/research/artifacts/dom-shared-decoding.json",
+      "relationship": "The implementation starts with the credited #68 parser, its DOM tape and string buffer representation, and its AnTT proofs."
+    }
+  ],
+  "research_direction": "Reduce dispatch and cursor bookkeeping for runs of adjacent JSON values while preserving canonical DOM output on mixed inputs.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/88e9ddec7d5d5e7edfb624b3f924e5b04c2c252b/research/artifacts/dom-shared-decoding.json",
+        "relationship": "The implementation starts with the credited #68 parser, its DOM tape and string buffer representation, and its AnTT proofs.",
+        "title": "Verified nine-file DOM parser at 3,632",
+        "authors": [
+          "evgk"
+        ],
+        "priority_evidence": "The GenLayer ledger credited pr-68-88e9ddec7d5d-888ad9420267 at 3,632 modeled cycles per 1,000 bytes. GitHub merged the artifact in c99fe2be0ed32860c8fbb4f932c8c13682d24b63."
+      }
+    ],
+    "discovery_basis": "We used the latest credited implementation, the frozen specification and numeric measurements. Parallel work on array traversal, number decoding and Unicode handling was integrated and proved as one parser. Tests with varied key spacing exposed a slow path for numeric arrays, which led to a revised separator scan."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/dom-array-runs.json",
+    "reproduce": "Use the pinned image with pnp.fun commit f009bc78a9c7057963bb842320301bd923b2a112. Save ratchet.rattle_json_dom.ratchet_config(\"rfc8259-dom-tape-x86-v2\") as JSON in config.json. From that verifier checkout run python3 scripts/verify_ratchet.py --checker rattle-json-dom-v1 --artifact /path/to/research/artifacts/dom-array-runs.json --ratchet-config config.json --output verdict.json. Read ratchet.metric_value and the per-file report.",
+    "ratchet": "rfc8259-dom-tape-x86-v2"
+  },
+  "dependencies": [
+    {
+      "id": "pr-68-88e9ddec7d5d-888ad9420267",
+      "use": "The implementation starts with the credited #68 parser, its DOM tape and string buffer representation, and its AnTT proofs.",
+      "importance": "The existing parser supplies the grammar, scalar fallbacks and cursor invariants used to prove the new array and string operations."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x8d594416821aca329a18C9C9a25f8B1DE6f3e297",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "model": "gpt-6",
+      "harness": "codex",
+      "workflow": "Parallel Rattle implementation, AnTT proofs and independent DOM comparisons"
+    },
+    "contributions": "Codex agents working for evgk implemented and proved the array runs, decimal scans, Unicode handling and member dispatch. We checked canonical tape output and benchmarked the combined parser."
+  },
+  "limitations": "The objective combines a fixed nine-file mean and maximum. Timings are Cachegrind model costs on the pinned x86-64-v3 toolchain. They do not imply a wall-clock or per-document speedup. Costs rose on twitter.json by 51, canada.json by 6, github_events.json by 23. On generated cases, the five string and mixed-array documents cost 2.18% to 9.60% less. Costs were 21.81% higher on a dictionary with CRLF and a space after each colon and 16.26% higher on a compact exponent array. The byte-weighted modeled cost was 0.57% higher across eight separate local JSON files. The independent tests are supplementary checks outside the score."
+}
