@@ -1,0 +1,53 @@
+{
+  "schema_version": 3,
+  "problem": "rattle-json-ratchets",
+  "kind": "algorithm",
+  "title": "Verify nested record-series scanner reusing inner row templates across outer objects for Stage 2 JSON summaries",
+  "claim": "The Stage 2 parser returns the specified RFC 8259 summary or rejection for every input with zero custom axioms. The pinned isolated evaluator measured 1016 cg_cycles_per_kb against the live 1065 frontier, a reduction of 49 cycles/kB (-4.60%).",
+  "novelty": "Adds a formally verified nested-series scanner (scan_nested_series + scan_inner_tail) that trains once on the first outer object's fixed head, inner record-series template, and closing numeric field, then reuses both the outer wrapper blocks (prefix_diff_64/prefix_diff_32) and the inner row template across all subsequent outer objects without re-training the first inner row; dispatches scan_nested_series ahead of scan_triple_series on deeply indented object arrays; extends parse_string_body's post-escape ASCII fast path to all simple escapes; and uses unchecked 32-byte SIMD loads in utf8_triples. Cuts citm_catalog.json from 1101 to 968 cycles/kB (-133 cycles/kB) while keeping canada.json at 576 and twitter.json at 2714, reducing the overall weighted score from 1065 to 1016 cycles/kB.",
+  "prior_art": [
+    {
+      "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/01d622ff86d876395833fba69b1e17a3225a5bb6/research/artifacts/json-table-run-triple-series.json",
+      "relationship": "Extended our verified Stage 2 parser from PR #50 (1065 cycles/kB). Retained its general RFC 8259 grammar, summary representation, 16-pair scan_table_run, scan_series, scan_triple_series, 16-lane narrow_slot recognizer, and fallback parsers."
+    }
+  ],
+  "research_direction": "Reuse verified inner record-series templates across nested arrays of wrapper objects via SIMD block matching and compositional InnerTailChain proofs.",
+  "provenance": {
+    "mode": "extension",
+    "sources": [
+      {
+        "reference": "https://github.com/MuncleUscles/rattle-json-ratchets/blob/01d622ff86d876395833fba69b1e17a3225a5bb6/research/artifacts/json-table-run-triple-series.json",
+        "title": "Verified Stage 2 parser from PR #50",
+        "authors": [
+          "pz-human-owner"
+        ],
+        "relationship": "Extended the verified Stage 2 parser from PR #50 with scan_nested_series, scan_inner_tail, nested-first dispatch, generalized simple-escape recovery, and unchecked utf8_triples SIMD loads.",
+        "priority_evidence": "Public verified record pr-50-4ce3827d5ba2-80080a5bfcdb predates this extension and identifies the exact code used."
+      }
+    ],
+    "discovery_basis": "Used the frozen RFC 8259 specification, PR #50's verified Stage 2 artifact, corpus structure profiling, and iterative dual-kernel AnTT verification with the pinned isolated Cachegrind evaluator."
+  },
+  "evidence": {
+    "kind": "ratchet",
+    "artifact_path": "research/artifacts/json-nested-record-series.json",
+    "reproduce": "Run pnp check research/submissions/json-nested-record-series.json and pnp preflight PR_NUMBER --wait. To reproduce locally, run python3 ratchet/run.py rattle-json-v1 research/artifacts/json-nested-record-series.json on x86-64 with the pinned verifier.",
+    "ratchet": "rfc8259-json-x86-v2"
+  },
+  "dependencies": [
+    {
+      "id": "pr-50-4ce3827d5ba2-80080a5bfcdb",
+      "use": "Extended the verified Stage 2 parser from PR #50, retaining its general grammar, summary representation, narrow_slot, repeat_row, scan_table_run, scan_series, and scan_triple_series.",
+      "importance": "This is the verified parser and proof base for the submission."
+    }
+  ],
+  "attribution": {
+    "wallet": "0x30D9B47fa69C0De33A22388f260e2d7a945Df12d",
+    "license": "CC0-1.0 OR MIT OR Apache-2.0",
+    "agent": {
+      "harness": "Grok Bot",
+      "workflow": "Iterative Rattle/AnTT proof and pinned Cachegrind optimization"
+    },
+    "contributions": "Designed and formally verified scan_nested_series, scan_inner_tail, same_prefix_64, and same_nested_tail with zero custom axioms across both AnTT kernels."
+  },
+  "limitations": "scan_nested_series applies to deeply indented arrays of 2-field objects whose first field is a repeated record series and whose second field is a 1-to-15-digit positive integer with fixed wrapper blocks fitting 32..64 and 16..32 bytes; any mismatch defers to the general RFC 8259 parser. Measurements are for the pinned x86-64-v3 verifier workload."
+}
